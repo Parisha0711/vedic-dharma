@@ -1,0 +1,60 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "vedic-dharma-8fbf3",
+          "appId": "1:198661453366:android:37df227c4b3b836f554a97",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "vedic-dharma-8fbf3",
+          "appId": "1:198661453366:ios:d236bdfde1299d2e554a97",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "vedic-dharma-8fbf3",
+          "configurations": {
+            "android": "1:198661453366:android:37df227c4b3b836f554a97",
+            "ios": "1:198661453366:ios:d236bdfde1299d2e554a97",
+            "macos": "1:198661453366:ios:d236bdfde1299d2e554a97",
+            "web": "1:198661453366:web:7b2d8a0a4f2064d2554a97"
+          }
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "vedic-dharma-8fbf3",
+          "appId": "1:198661453366:ios:d236bdfde1299d2e554a97",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "198661453366",
+    "project_id": "vedic-dharma-8fbf3",
+    "storage_bucket": "vedic-dharma-8fbf3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:198661453366:android:37df227c4b3b836f554a97",
+        "android_client_info": {
+          "package_name": "com.parisha.vedicdharma"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "198661453366-90qui5nfa27sa68p5tj5qabpgj7r7jiq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.parisha.vedicdharma",
+            "certificate_hash": "1bef8f9a21c128a70d98ae416ddd011e65cdc4ea"
+          }
+        },
+        {
+          "client_id": "198661453366-cjqakfefaum93rdgfdigt7jsm3fnhlsr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAirI8OFvcTqdCp2LfLk2VcHQQwlMRfH5k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "198661453366-cjqakfefaum93rdgfdigt7jsm3fnhlsr.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "198661453366-rokkujfbak6b9bqetiopgj8mt9q2gdc6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.parisha.vedicdharma"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

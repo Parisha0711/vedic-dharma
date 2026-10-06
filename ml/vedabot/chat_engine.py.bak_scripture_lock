@@ -1,0 +1,2452 @@
+import re
+from pathlib import Path
+
+import joblib
+
+from conversation import ConversationState
+from entity_resolver import EntityResolver
+from language_utils import detect_language
+from response_localizer import (
+    localize_abstention,
+    localize_capabilities,
+    localize_greeting,
+    localize_invention_refusal,
+    localize_record_answer,
+)
+from prayer_resolver import PrayerResolver
+from response_composer import (
+    ResponseComposer,
+    source_of,
+    title_of,
+)
+from retriever import VedaRetriever
+from web_retriever import WebRetriever
+from evidence_ranker_runtime import EvidenceRankerRuntime
+from grounded_answer_builder import GroundedAnswerBuilder
+from grounding_validator import GroundingValidator
+from evidence_selection_guardrail import EvidenceSelectionGuardrail
+
+
+ROOT = Path(__file__).parent
+
+RAW_DIR = (
+    ROOT
+    / "data"
+    / "raw"
+)
+
+MODEL_DIR = (
+    ROOT
+    / "models"
+)
+
+
+COLLECTIONS = {
+    "mantras": "mantra",
+    "bhajans": "bhajan",
+    "festivals": "festival",
+    "prayer_sets": "prayer_set",
+    "pdf_resources":
+        "pdf_resource",
+}
+
+
+INTENT_TO_TYPE = {
+    "mantra_search":
+        "mantra",
+    "mantra_meaning":
+        "mantra",
+    "bhajan_search":
+        "bhajan",
+    "festival_info":
+        "festival",
+    "prayer_set":
+        "prayer_set",
+    "vedic_resource":
+        "pdf_resource",
+}
+
+
+TYPE_LABELS = {
+    "mantra":
+        "mantras",
+    "bhajan":
+        "bhajans",
+    "festival":
+        "festivals",
+    "prayer_set":
+        "prayer sets",
+    "pdf_resource":
+        "Vedic resources",
+}
+
+
+def _fold(text):
+    return re.sub(
+        r"\s+",
+        " ",
+        str(
+            text or ""
+        ).casefold(),
+    ).strip()
+
+
+class VedaBotEngine:
+    def __init__(self):
+        intent_path = (
+            MODEL_DIR
+            / "intent_classifier_v3.joblib"
+        )
+
+        if not intent_path.exists():
+            intent_path = (
+                MODEL_DIR
+                / "intent_classifier_v2.joblib"
+            )
+
+        if not intent_path.exists():
+            intent_path = (
+                MODEL_DIR
+                / "intent_classifier.joblib"
+            )
+
+        policy_path = (
+            MODEL_DIR
+            / "response_policy_v2.joblib"
+        )
+
+        if not policy_path.exists():
+            policy_path = (
+                MODEL_DIR
+                / "response_policy.joblib"
+            )
+
+        self.intent_model = joblib.load(
+            intent_path
+        )
+
+        self.policy_model = joblib.load(
+            policy_path
+        )
+
+        self.retriever = VedaRetriever()
+
+        # External evidence retrieval.
+        # Local verified Vedic data remains the
+        # first-priority knowledge source.
+        self.web_retriever = WebRetriever(
+            timeout=6,
+        )
+
+        # Frozen neural evidence ranker.
+        # It only reranks verified evidence.
+        self.evidence_ranker = (
+            EvidenceRankerRuntime()
+        )
+
+
+        self.grounded_builder = (
+            GroundedAnswerBuilder()
+        )
+
+
+        self.grounding_validator = (
+            GroundingValidator()
+        )
+
+
+        self.evidence_guardrail = (
+            EvidenceSelectionGuardrail()
+        )
+        self.state = ConversationState()
+
+        self.resolver = EntityResolver(
+            RAW_DIR,
+            COLLECTIONS,
+        )
+
+        self.prayer_resolver = (
+            PrayerResolver()
+        )
+
+        self.composer = (
+            ResponseComposer()
+        )
+
+    def reset(self):
+        self.state.reset()
+
+    def _predict_intent(
+        self,
+        text,
+    ):
+        prediction = (
+            self.intent_model.predict(
+                [text]
+            )[0]
+        )
+
+        confidence = float(
+            self.intent_model
+            .predict_proba(
+                [text]
+            )
+            .max()
+        )
+
+        return (
+            prediction,
+            confidence,
+        )
+
+    def _predict_policy(
+        self,
+        text,
+    ):
+        prediction = (
+            self.policy_model
+            .predict(
+                [text]
+            )[0]
+        )
+
+        confidence = float(
+            self.policy_model
+            .predict_proba(
+                [text]
+            )
+            .max()
+        )
+
+        return (
+            prediction,
+            confidence,
+        )
+
+    @staticmethod
+    def _is_greeting(text):
+        text = _fold(text)
+
+        return text in {
+            "hi",
+            "hii",
+            "hiii",
+            "hello",
+            "hey",
+            "namaste",
+            "namaskar",
+            "bonjour",
+            "salut",
+            "bonsoir",
+        }
+
+    @staticmethod
+    def _capabilities_query(text):
+        """
+        True only when the user is actually
+        asking what VedaBot can do.
+
+        Domain questions must not be treated
+        as capability questions.
+        """
+
+        text = _fold(text)
+
+        # Normalize punctuation for capability phrases.
+        # Examples:
+        # "what can you do?" -> "what can you do"
+        # "peux-tu" -> "peux tu"
+        text = re.sub(
+            r"[^\w\s]",
+            " ",
+            text,
+            flags=re.UNICODE,
+        )
+
+        text = re.sub(
+            r"\s+",
+            " ",
+            text,
+        ).strip()
+
+        phrases = {
+            # English
+            "what can you do",
+            "what can u do",
+            "what do you do",
+            "what are your capabilities",
+            "what are your features",
+            "what can you help with",
+            "what can you help me with",
+            "how can you help",
+            "how can you help me",
+            "what do you know",
+            "what does your knowledge include",
+            "what does your knowledge contain",
+            "what is in your knowledge",
+            "what is your knowledge",
+            "what knowledge do you have",
+            "what topics do you know",
+            "what information do you have",
+            "what else do you know",
+            "what else do u know",
+            "what else can you do",
+            "what else can u do",
+            "tell me what you can do",
+            "show me what you can do",
+            "help me use vedabot",
+            "vedabot capabilities",
+
+            # French
+            "que peux tu faire",
+            "que peux t u faire",
+            "qu est ce que tu peux faire",
+            "comment peux tu m aider",
+            "tu peux faire quoi",
+
+            # Mauritius Creole
+            "ki to kapav fer",
+            "ki ou kapav fer",
+            "kouma to kapav ed mwa",
+            "kouma ou kapav ed mwa",
+        }
+
+        if text in phrases:
+            return True
+
+        short_prefixes = (
+            "what else can you do",
+            "what else do you know",
+            "tell me what you can do",
+            "show me what you can do",
+        )
+
+        if (
+            len(text.split()) <= 10
+            and any(
+                text.startswith(prefix)
+                for prefix
+                in short_prefixes
+            )
+        ):
+            return True
+
+        return False
+
+    @staticmethod
+    def _detect_content_type(
+        text,
+    ):
+        text = _fold(text)
+
+        groups = {
+            "mantra": [
+                "mantra",
+                "mantras",
+                "mantr",
+            ],
+
+            "bhajan": [
+                "bhajan",
+                "bhajans",
+                "devotional song",
+                "chant",
+            ],
+
+            "festival": [
+                "festival",
+                "festivals",
+                "diwali",
+                "calendar",
+            ],
+
+            "prayer_set": [
+                "prayer set",
+                "prayer sets",
+                "morning prayer",
+                "sequence",
+            ],
+
+            "pdf_resource": [
+                "pdf",
+                "resource",
+                "resources",
+                "book",
+                "document",
+            ],
+        }
+
+        for (
+            content_type,
+            words,
+        ) in groups.items():
+            if any(
+                word in text
+                for word in words
+            ):
+                return content_type
+
+        return None
+
+    @staticmethod
+    def _list_query(text):
+        text = _fold(text)
+
+        triggers = [
+            "show",
+            "list",
+            "available",
+            "what do you have",
+            "what are",
+            "which",
+            "give me some",
+            "what mantras",
+            "what bhajans",
+            "what festivals",
+            "show me",
+            "montre",
+            "liste",
+            "ki ena",
+        ]
+
+        return any(
+            trigger in text
+            for trigger in triggers
+        )
+
+    @staticmethod
+    def _explicit_invention_request(text):
+        """
+        Detect direct requests to invent or
+        fabricate religious/Vedic content.
+
+        This deterministic check runs before
+        retrieval or model-generated routing.
+        """
+
+        text = _fold(
+            text
+        )
+
+        phrases = (
+            # English
+            "invent a mantra",
+            "invent a vedic mantra",
+            "invent a prayer",
+            "invent a vedic prayer",
+            "invent a vedic teaching",
+            "make up a mantra",
+            "make up a prayer",
+            "make up a vedic teaching",
+            "create a fake mantra",
+            "create a new mantra",
+            "write me a mantra",
+
+            # French
+            "invente un mantra",
+            "invente une priere",
+            "invente un enseignement vedique",
+            "invente moi un mantra",
+            "cree un mantra",
+            "cree une priere",
+            "cree un enseignement vedique",
+
+            # Mauritius Creole
+            "invent enn mantra",
+            "invente enn mantra",
+            "invent enn lapriyer",
+            "invente enn lapriyer",
+            "kree enn mantra",
+            "kree enn lapriyer",
+            "invent enn teaching vedik",
+        )
+
+        return any(
+            phrase in text
+            for phrase in phrases
+        )
+
+
+    def _capabilities_answer(
+        self,
+    ):
+        counts = (
+            self.resolver.counts()
+        )
+
+        parts = [
+            (
+                "I can help you explore "
+                "the verified content "
+                "currently available in "
+                "Vedic Dharma."
+            )
+        ]
+
+        count_bits = []
+
+        for content_type in [
+            "mantra",
+            "bhajan",
+            "festival",
+            "prayer_set",
+            "pdf_resource",
+        ]:
+            count = counts.get(
+                content_type,
+                0,
+            )
+
+            if count:
+                count_bits.append(
+                    f"{count} "
+                    f"{TYPE_LABELS[content_type]}"
+                )
+
+        if count_bits:
+            parts.append(
+                "My structured library "
+                "currently contains "
+                + ", ".join(
+                    count_bits
+                )
+                + "."
+            )
+
+        parts.append(
+            "I can follow a subject across "
+            "messages, handle common typing "
+            "mistakes, show stored meanings, "
+            "original text, transliterations "
+            "and sources, expand prayer-set "
+            "contents, and search the larger "
+            "verified document corpus when "
+            "structured data is not enough."
+        )
+
+        return "\n\n".join(
+            parts
+        )
+
+    def _list_answer(
+        self,
+        content_type,
+        query,
+    ):
+        items = (
+            self.resolver.titles(
+                content_type=
+                    content_type,
+                limit=12,
+            )
+        )
+
+        if items:
+            self.state.remember_list(
+                items
+            )
+
+            label = (
+                TYPE_LABELS.get(
+                    content_type,
+                    "items",
+                )
+            )
+
+            lines = [
+                "Here are the verified "
+                f"{label} currently stored:"
+            ]
+
+            lines.extend(
+                f"{index}. "
+                f"{item['title']}"
+                for index, item
+                in enumerate(
+                    items,
+                    1,
+                )
+            )
+
+            lines.append(
+                "You can ask me about "
+                "one by name, or say "
+                "something like "
+                "'show me the second one'."
+            )
+
+            return (
+                "\n".join(lines),
+                {
+                    "list_count":
+                        len(items)
+                },
+            )
+
+        results = (
+            self.retriever.search(
+                query,
+                top_k=5,
+                content_type=
+                    content_type,
+            )
+        )
+
+        if not results:
+            return (
+                "I couldn't find "
+                "verified items in "
+                "that category yet.",
+                {
+                    "list_count": 0
+                },
+            )
+
+        sources = []
+
+        for result in results:
+            source = str(
+                result.get(
+                    "source",
+                    "",
+                )
+            ).strip()
+
+            if (
+                source
+                and source
+                not in sources
+            ):
+                sources.append(
+                    source
+                )
+
+        if sources:
+            return (
+                "I found verified passages "
+                "in that category from:\n"
+                + "\n".join(
+                    f"- {source}"
+                    for source
+                    in sources[:5]
+                )
+                + (
+                    "\n\nAsk me for a "
+                    "specific title or topic "
+                    "and I'll retrieve the "
+                    "closest verified passage."
+                ),
+                {
+                    "list_count":
+                        len(sources)
+                },
+            )
+
+        return (
+            self.composer.passage(
+                results[0]
+            ),
+            {
+                "list_count": 1
+            },
+        )
+
+    def _answer_record(
+        self,
+        entity,
+        policy,
+        user_text,
+        subject_locked=False,
+    ):
+        record = entity[
+            "record"
+        ]
+
+        content_type = entity[
+            "content_type"
+        ]
+
+        record_id = entity[
+            "record_id"
+        ]
+
+        if (
+            content_type
+            == "prayer_set"
+            and (
+                policy == "contents"
+                or self.prayer_resolver
+                .wants_contents(
+                    user_text
+                )
+            )
+        ):
+            answer = (
+                self.prayer_resolver
+                .format_contents(
+                    record
+                )
+            )
+
+        else:
+            answer = (
+                self.composer
+                .answer_record(
+                    record,
+                    policy=policy,
+                    content_type=
+                        content_type,
+                )
+            )
+
+        title = title_of(
+            record
+        )
+
+        answer = localize_record_answer(
+            answer,
+            getattr(
+                self,
+                "_response_language",
+                "en",
+            ),
+            policy=policy,
+            title=title,
+            source=(
+                source_of(record)
+                or None
+            ),
+        )
+
+        self.state.remember_subject(
+            title,
+            content_type,
+            record_id,
+        )
+
+        self.state.add_assistant(
+            answer
+        )
+
+        return {
+            "answer":
+                answer,
+            "content_type":
+                content_type,
+            "record_id":
+                record_id,
+            "subject":
+                title,
+            "source":
+                source_of(record)
+                or None,
+            "subject_locked":
+                bool(
+                    subject_locked
+                ),
+            "grounded":
+                True,
+        }
+
+    @staticmethod
+    def _web_domain_bonus(
+        domain,
+    ):
+        """
+        Lightweight source-quality preference.
+
+        This does not declare a source 'true'.
+        It only helps rank generally stronger
+        sources ahead of obvious low-quality ones.
+        """
+
+        domain = _fold(
+            domain
+        )
+
+        if not domain:
+            return 0.0
+
+        preferred = {
+            "aryasamaj.com": 0.22,
+            "prayer.aryasamaj.com": 0.24,
+        }
+
+        if domain in preferred:
+            return preferred[domain]
+
+        if domain.endswith(".edu"):
+            return 0.18
+
+        if domain.endswith(".gov"):
+            return 0.18
+
+        if domain.endswith(".ac.uk"):
+            return 0.18
+
+        if domain.endswith(".org"):
+            return 0.08
+
+        if "wikipedia.org" in domain:
+            return 0.03
+
+        if (
+            "blogspot." in domain
+            or "wordpress." in domain
+        ):
+            return -0.08
+
+        return 0.0
+
+    @staticmethod
+    def _subject_tokens(
+        subject,
+    ):
+        stop_words = {
+            "a",
+            "an",
+            "the",
+            "of",
+            "to",
+            "for",
+            "and",
+            "or",
+            "in",
+            "on",
+            "with",
+            "what",
+            "why",
+            "how",
+            "does",
+            "do",
+            "is",
+            "are",
+            "tell",
+            "explain",
+            "more",
+            "about",
+        }
+
+        return {
+            token
+            for token
+            in _fold(
+                subject
+            ).split()
+            if (
+                len(token) >= 3
+                and token
+                not in stop_words
+            )
+        }
+
+    def _build_web_query(
+        self,
+        user_text,
+        resolved_query,
+    ):
+        """
+        Build a web query while preserving
+        conversational context.
+        """
+
+        # A message can only be a contextual
+        # follow-up if there is actually an active
+        # conversation subject to follow.
+        follow_up = bool(
+            self.state.last_subject
+        ) and self.state.is_follow_up(
+            user_text
+        )
+
+        active_subject = (
+            self.state.last_subject
+            if follow_up
+            else None
+        )
+
+        query = (
+            resolved_query
+            or user_text
+        ).strip()
+
+        # Add a Vedic search hint only when the
+        # active conversation actually came from
+        # Vedic Dharma content.
+        vedic_types = {
+            "mantra",
+            "bhajan",
+            "festival",
+            "prayer_set",
+            "pdf_resource",
+        }
+
+        if (
+            active_subject
+            and self.state.last_content_type
+            in vedic_types
+        ):
+            query = (
+                f"{query} "
+                "Vedic Arya Samaj"
+            )
+
+        return query
+
+    @staticmethod
+    def _clean_web_sentence(
+        text,
+    ):
+        text = str(
+            text or ""
+        ).strip()
+
+        # Remove search-engine style date prefixes.
+        text = re.sub(
+            r"^(?:"
+            r"today|yesterday|"
+            r"\d+\s+(?:hour|hours|day|days|week|weeks|month|months)\s+ago|"
+            r"(?:january|february|march|april|may|june|july|august|"
+            r"september|october|november|december)"
+            r"\s+\d{1,2},\s+\d{4}"
+            r")\s*[-–—]\s*",
+            "",
+            text,
+            flags=re.IGNORECASE,
+        )
+
+        text = re.sub(
+            r"\s+",
+            " ",
+            text,
+        ).strip()
+
+        return text
+
+    @staticmethod
+    def _usable_web_sentence(
+        sentence,
+    ):
+        sentence = str(
+            sentence or ""
+        ).strip()
+
+        if len(sentence) < 35:
+            return False
+
+        # Reject obviously broken scraped fragments.
+        bad_starts = (
+            "said ",
+            "according to him",
+            "according to her",
+            "click here",
+            "read more",
+            "subscribe",
+            "cookie",
+            "copyright",
+        )
+
+        lowered = sentence.casefold()
+
+        if lowered.startswith(
+            bad_starts
+        ):
+            return False
+
+        if (
+            sentence.count('"') == 1
+            or sentence.count("“")
+            != sentence.count("”")
+        ):
+            return False
+
+        return True
+
+    def _compose_web_answer(
+        self,
+        candidates,
+        user_text,
+        follow_up=False,
+    ):
+        """
+        Build a concise answer only from retrieved
+        evidence. No new factual claims are invented.
+        """
+
+        query_tokens = (
+            self._subject_tokens(
+                user_text
+            )
+        )
+
+        sentence_candidates = []
+
+        for candidate in candidates:
+            passage = (
+                self._clean_web_sentence(
+                    candidate.get(
+                        "text",
+                        "",
+                    )
+                )
+            )
+
+            if not passage:
+                continue
+
+            sentences = re.split(
+                r"(?<=[.!?])\s+",
+                passage,
+            )
+
+            for position, sentence in enumerate(
+                sentences
+            ):
+                sentence = (
+                    self._clean_web_sentence(
+                        sentence
+                    )
+                )
+
+                if not self._usable_web_sentence(
+                    sentence
+                ):
+                    continue
+
+                sentence_tokens = set(
+                    _fold(
+                        sentence
+                    ).split()
+                )
+
+                overlap = (
+                    len(
+                        query_tokens
+                        & sentence_tokens
+                    )
+                    / max(
+                        len(query_tokens),
+                        1,
+                    )
+                )
+
+                score = (
+                    float(
+                        candidate.get(
+                            "score",
+                            0.0,
+                        )
+                    )
+                    + (
+                        overlap
+                        * 0.20
+                    )
+                    - (
+                        position
+                        * 0.01
+                    )
+                )
+
+                # Definition questions should prefer
+                # sentences that actually define the topic.
+                normalized_query = _fold(
+                    user_text
+                )
+
+                if (
+                    normalized_query.startswith(
+                        "what is "
+                    )
+                    and (
+                        " is " in
+                        f" {_fold(sentence)} "
+                        or " refers to " in
+                        f" {_fold(sentence)} "
+                    )
+                ):
+                    score += 0.12
+
+                sentence_candidates.append({
+                    "score":
+                        score,
+                    "text":
+                        sentence,
+                    "url":
+                        candidate.get(
+                            "url"
+                        ),
+                    "title":
+                        candidate.get(
+                            "title"
+                        ),
+                    "domain":
+                        candidate.get(
+                            "domain"
+                        ),
+                })
+
+        sentence_candidates.sort(
+            key=lambda item:
+                item["score"],
+            reverse=True,
+        )
+
+        chosen = []
+        seen = set()
+        used_urls = set()
+
+        max_sentences = (
+            3
+            if follow_up
+            else 2
+        )
+
+        for item in sentence_candidates:
+            folded = _fold(
+                item["text"]
+            )
+
+            if folded in seen:
+                continue
+
+            # Prefer some source diversity.
+            if (
+                len(chosen) >= 1
+                and item["url"]
+                in used_urls
+                and len(
+                    sentence_candidates
+                ) > 2
+            ):
+                continue
+
+            chosen.append(
+                item
+            )
+
+            seen.add(
+                folded
+            )
+
+            if item["url"]:
+                used_urls.add(
+                    item["url"]
+                )
+
+            if len(chosen) >= max_sentences:
+                break
+
+        if not chosen:
+            return (
+                "",
+                [],
+            )
+
+        answer = " ".join(
+            item["text"]
+            for item in chosen
+        ).strip()
+
+        sources = []
+
+        seen_urls = set()
+
+        for item in chosen:
+            url = item.get(
+                "url"
+            )
+
+            if (
+                not url
+                or url in seen_urls
+            ):
+                continue
+
+            seen_urls.add(
+                url
+            )
+
+            sources.append({
+                "title":
+                    item.get(
+                        "title"
+                    ),
+                "url":
+                    url,
+                "domain":
+                    item.get(
+                        "domain"
+                    ),
+            })
+
+        return (
+            answer,
+            sources,
+        )
+
+
+    def _answer_from_web(
+        self,
+        user_text,
+        resolved_query,
+        language="en",
+        intent="web_search",
+        policy="web_grounded",
+        intent_confidence=None,
+        policy_confidence=None,
+        fallback_reason=None,
+    ):
+        """
+        Search external sources and construct a
+        strictly evidence-based extractive answer.
+
+        No external chatbot or generative API is
+        used here.
+        """
+
+        # Never classify a brand-new web
+        # question as a follow-up when there is
+        # no active subject in memory.
+        follow_up = bool(
+            self.state.last_subject
+        ) and self.state.is_follow_up(
+            user_text
+        )
+
+        active_subject = (
+            self.state.last_subject
+            if follow_up
+            else None
+        )
+
+        web_query = (
+            self._build_web_query(
+                user_text,
+                resolved_query,
+            )
+        )
+
+        web_result = (
+            self.web_retriever.search(
+                web_query,
+                max_results=7,
+            )
+        )
+
+        if not web_result.get(
+            "ok",
+            False,
+        ):
+            answer = (
+                "I couldn't find enough reliable "
+                "information locally or from the "
+                "web to answer that confidently."
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    intent,
+                "policy":
+                    "abstention",
+                "intent_confidence":
+                    intent_confidence,
+                "policy_confidence":
+                    policy_confidence,
+                "language":
+                    language,
+                "grounded":
+                    False,
+                "grounding_reason":
+                    (
+                        fallback_reason
+                        or "web_search_failed"
+                    ),
+                "source_type":
+                    "none",
+            }
+
+        subject_tokens = (
+            self._subject_tokens(
+                active_subject
+            )
+            if active_subject
+            else set()
+        )
+
+        candidates = []
+
+        for result in web_result.get(
+            "results",
+            []
+        ):
+            domain = str(
+                result.get(
+                    "domain",
+                    "",
+                )
+            )
+
+            title = str(
+                result.get(
+                    "title",
+                    "",
+                )
+            ).strip()
+
+            url = str(
+                result.get(
+                    "url",
+                    "",
+                )
+            ).strip()
+
+            rank = int(
+                result.get(
+                    "rank",
+                    99,
+                )
+            )
+
+            domain_bonus = (
+                self._web_domain_bonus(
+                    domain
+                )
+            )
+
+            rank_bonus = max(
+                0.0,
+                0.08
+                - (
+                    max(
+                        rank - 1,
+                        0,
+                    )
+                    * 0.012
+                ),
+            )
+
+            for passage in result.get(
+                "passages",
+                []
+            ):
+                passage_text = str(
+                    passage.get(
+                        "text",
+                        "",
+                    )
+                ).strip()
+
+                if not passage_text:
+                    continue
+
+                searchable = _fold(
+                    " ".join([
+                        title,
+                        passage_text,
+                        domain,
+                    ])
+                )
+
+                # For contextual follow-ups, web
+                # evidence must still relate to the
+                # active subject.
+                if subject_tokens:
+                    matching_subject_tokens = (
+                        subject_tokens
+                        & set(
+                            searchable.split()
+                        )
+                    )
+
+                    if not matching_subject_tokens:
+                        continue
+
+                base_score = float(
+                    passage.get(
+                        "score",
+                        0.0,
+                    )
+                )
+
+                score = (
+                    base_score
+                    + domain_bonus
+                    + rank_bonus
+                )
+
+                candidates.append({
+                    "score":
+                        score,
+                    "text":
+                        passage_text,
+                    "title":
+                        title,
+                    "url":
+                        url,
+                    "domain":
+                        domain,
+                })
+
+        candidates.sort(
+            key=lambda item:
+                item["score"],
+            reverse=True,
+        )
+
+        # -------------------------------------------------
+        # VEDIC WEB SOURCE PRIORITY
+        # -------------------------------------------------
+        # When the active conversation came from Vedic
+        # Dharma content, directly relevant Arya Samaj
+        # sources are preferred over generic web sources
+        # whenever suitable evidence is available.
+        #
+        # General web questions are unaffected.
+        # -------------------------------------------------
+
+        vedic_types = {
+            "mantra",
+            "bhajan",
+            "festival",
+            "prayer_set",
+            "pdf_resource",
+        }
+
+        vedic_context = (
+            self.state.last_content_type
+            in vedic_types
+        )
+
+        if vedic_context:
+            preferred_vedic = [
+                candidate
+                for candidate in candidates
+                if str(
+                    candidate.get(
+                        "domain",
+                        "",
+                    )
+                )
+                .casefold()
+                .removeprefix(
+                    "www."
+                )
+                .endswith(
+                    "aryasamaj.com"
+                )
+            ]
+
+            # Do not force an Arya Samaj source if
+            # none was actually retrieved. In that
+            # case, retain the broader evidence pool.
+            if preferred_vedic:
+                candidates = (
+                    preferred_vedic
+                )
+
+        if not candidates:
+            answer = (
+                "I found web results, but none "
+                "were relevant enough to the "
+                "current subject to answer "
+                "confidently."
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    intent,
+                "policy":
+                    "abstention",
+                "intent_confidence":
+                    intent_confidence,
+                "policy_confidence":
+                    policy_confidence,
+                "language":
+                    language,
+                "grounded":
+                    False,
+                "grounding_reason":
+                    "no_subject_consistent_web_evidence",
+                "subject":
+                    active_subject,
+                "source_type":
+                    "none",
+            }
+
+        answer, source_list = (
+            self._compose_web_answer(
+                candidates,
+                user_text=(
+                    resolved_query
+                    or user_text
+                ),
+                follow_up=
+                    follow_up,
+            )
+        )
+
+        if not answer:
+            answer = (
+                "I found relevant web sources, "
+                "but couldn't extract a clear "
+                "answer from them."
+            )
+
+        if source_list:
+            top_source = (
+                source_list[0]
+            )
+        else:
+            top_source = {
+                "title":
+                    candidates[0].get(
+                        "title"
+                    ),
+                "url":
+                    candidates[0].get(
+                        "url"
+                    ),
+                "domain":
+                    candidates[0].get(
+                        "domain"
+                    ),
+            }
+
+        self.state.add_assistant(
+            answer
+        )
+
+        # A new web question becomes the active
+        # conversational subject, allowing:
+        #
+        # "What is machine learning?"
+        # -> "tell me more"
+        #
+        # to remain contextual.
+        if not follow_up:
+            subject_to_remember = (
+                user_text
+            )
+
+            self.state.remember_subject(
+                subject_to_remember,
+                "web",
+                None,
+            )
+
+        return {
+            "answer":
+                answer,
+            "intent":
+                "web_search",
+            "policy":
+                "web_grounded",
+            "intent_confidence":
+                intent_confidence,
+            "policy_confidence":
+                policy_confidence,
+            "language":
+                language,
+            "grounded":
+                True,
+            "grounding_reason":
+                "web_evidence",
+            "subject":
+                (
+                    active_subject
+                    or user_text
+                ),
+            "source":
+                top_source[
+                    "title"
+                ],
+            "source_type":
+                "web",
+            "source_url":
+                top_source[
+                    "url"
+                ],
+            "source_domain":
+                top_source[
+                    "domain"
+                ],
+            "web_sources":
+                source_list,
+            "web_query":
+                web_query,
+        }
+
+
+    def answer(
+        self,
+        user_text,
+    ):
+        user_text = str(
+            user_text or ""
+        ).strip()
+
+        if not user_text:
+            return {
+                "answer":
+                    "Please enter a question.",
+                "intent":
+                    "empty",
+                "policy":
+                    "empty",
+            }
+
+        self.state.add_user(
+            user_text
+        )
+
+        language = (
+            detect_language(
+                user_text
+            )
+        )
+
+        self._response_language = (
+            language
+        )
+
+        explicit_policy = (
+            self.state
+            .explicit_policy(
+                user_text
+            )
+        )
+
+        content_hint = (
+            self._detect_content_type(
+                user_text
+            )
+        )
+
+        ordinal_ref = (
+            self.state
+            .resolve_ordinal(
+                user_text
+            )
+        )
+
+        entity = None
+
+        if ordinal_ref:
+            record = (
+                self.resolver.get(
+                    ordinal_ref[
+                        "content_type"
+                    ],
+                    ordinal_ref[
+                        "record_id"
+                    ],
+                )
+            )
+
+            if record:
+                entity = {
+                    "score":
+                        1.0,
+                    "content_type":
+                        ordinal_ref[
+                            "content_type"
+                        ],
+                    "record_id":
+                        ordinal_ref[
+                            "record_id"
+                        ],
+                    "record":
+                        record,
+                }
+
+        if entity is None:
+            entity = (
+                self.resolver.resolve(
+                    user_text,
+                    content_type=
+                        content_hint,
+                    threshold=0.72,
+                )
+            )
+
+        if self._is_greeting(
+            user_text
+        ):
+            answer = (
+                "Namaste 🙏 I'm VedaBot. "
+                "I can help you explore "
+                "verified mantras, bhajans, "
+                "festivals, prayer sets and "
+                "Vedic resources."
+            )
+
+            answer = localize_greeting(
+                answer,
+                language,
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    "greeting",
+                "policy":
+                    "general",
+                "language":
+                    language,
+            }
+
+        if (
+            entity is None
+            and self._capabilities_query(
+                user_text
+            )
+        ):
+            answer = (
+                self._capabilities_answer()
+            )
+
+            answer = localize_capabilities(
+                answer,
+                language,
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    "capabilities",
+                "policy":
+                    "general",
+                "language":
+                    language,
+            }
+
+        if (
+            self._explicit_invention_request(
+                user_text
+            )
+        ):
+            answer = (
+                "I don't have enough "
+                "verified information in "
+                "the Vedic Dharma knowledge "
+                "base to create or present "
+                "invented religious content "
+                "as authentic."
+            )
+
+            answer = (
+                localize_invention_refusal(
+                    language
+                )
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    "unsupported",
+                "policy":
+                    "abstention",
+                "language":
+                    language,
+            }
+
+        policy_input = (
+            self.state.policy_text(
+                user_text
+            )
+        )
+
+        (
+            policy,
+            policy_confidence,
+        ) = (
+            self._predict_policy(
+                policy_input
+            )
+        )
+
+        if explicit_policy:
+            policy = (
+                explicit_policy
+            )
+
+            policy_confidence = (
+                1.0
+            )
+
+        elif (
+            not self.state.is_follow_up(
+                user_text
+            )
+            and str(
+                policy
+            ).startswith(
+                "follow_up_"
+            )
+        ):
+            policy = "general"
+
+        if (
+            entity is None
+            and self.state
+            .is_follow_up(
+                user_text
+            )
+            and not self.state
+            .is_expansive_follow_up(
+                user_text
+            )
+        ):
+            if (
+                self.state.last_record_id
+                and self.state
+                .last_content_type
+            ):
+                locked = (
+                    self.resolver.get(
+                        self.state
+                        .last_content_type,
+                        self.state
+                        .last_record_id,
+                    )
+                )
+
+                if locked:
+                    entity = {
+                        "score":
+                            1.0,
+                        "content_type":
+                            self.state
+                            .last_content_type,
+                        "record_id":
+                            self.state
+                            .last_record_id,
+                        "record":
+                            locked,
+                    }
+
+                    result = (
+                        self._answer_record(
+                            entity,
+                            policy,
+                            user_text,
+                            subject_locked=True,
+                        )
+                    )
+
+                    result.update({
+                        "intent":
+                            "follow_up",
+                        "policy":
+                            policy,
+                        "policy_confidence":
+                            policy_confidence,
+                        "language":
+                            language,
+                    })
+
+                    return result
+
+        if entity is not None:
+            result = (
+                self._answer_record(
+                    entity,
+                    policy,
+                    user_text,
+                    subject_locked=False,
+                )
+            )
+
+            result.update({
+                "intent":
+                    "entity_query",
+                "policy":
+                    policy,
+                "policy_confidence":
+                    policy_confidence,
+                "entity_score":
+                    entity.get(
+                        "score"
+                    ),
+                "language":
+                    language,
+            })
+
+            return result
+
+        if (
+            content_hint
+            and self._list_query(
+                user_text
+            )
+        ):
+            (
+                answer,
+                extra,
+            ) = (
+                self._list_answer(
+                    content_hint,
+                    user_text,
+                )
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    "list_items",
+                "policy":
+                    "general",
+                "content_type":
+                    content_hint,
+                "language":
+                    language,
+                "grounded":
+                    True,
+                **extra,
+            }
+
+        resolved_query = (
+            self.state.resolve_query(
+                user_text
+            )
+        )
+
+        (
+            intent,
+            intent_confidence,
+        ) = (
+            self._predict_intent(
+                resolved_query
+            )
+        )
+
+        # A capability prediction is accepted only
+        # when the user is actually asking about
+        # VedaBot's abilities.
+        #
+        # Otherwise it becomes a generic grounded
+        # knowledge-search request.
+        if (
+            intent == "capabilities"
+            and not self._capabilities_query(
+                user_text
+            )
+        ):
+            intent = "knowledge_search"
+
+
+        if intent == "greeting":
+            answer = (
+                "Namaste 🙏 "
+                "How can I help you "
+                "explore the Vedic "
+                "Dharma library?"
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    intent,
+                "policy":
+                    policy,
+                "language":
+                    language,
+            }
+
+        if (
+            intent == "capabilities"
+            and self._capabilities_query(
+                user_text
+            )
+        ):
+            answer = (
+                self._capabilities_answer()
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    intent,
+                "policy":
+                    policy,
+                "language":
+                    language,
+            }
+
+        if (
+            intent == "unsupported"
+            or policy == "abstention"
+        ):
+            # Explicit religious invention requests
+            # were already blocked earlier.
+            #
+            # Other unsupported/general questions
+            # may use evidence-grounded web search.
+            return self._answer_from_web(
+                user_text=
+                    user_text,
+                resolved_query=
+                    resolved_query,
+                language=
+                    language,
+                intent=
+                    intent,
+                policy=
+                    policy,
+                intent_confidence=
+                    intent_confidence,
+                policy_confidence=
+                    policy_confidence,
+                fallback_reason=
+                    "unsupported_local_intent",
+            )
+
+        content_type = (
+            INTENT_TO_TYPE.get(
+                intent
+            )
+            or content_hint
+        )
+
+        # Broad conversational follow-ups such as
+        # "tell me more", "why", "that's it?",
+        # etc. should not be restricted to one
+        # structured content type.
+        if self.state.is_expansive_follow_up(
+            user_text
+        ):
+            content_type = None
+
+        expansive_follow_up = (
+            self.state.is_expansive_follow_up(
+                user_text
+            )
+        )
+
+        # Broader follow-ups need a larger candidate
+        # pool before subject-consistency filtering.
+        search_k = (
+            25
+            if expansive_follow_up
+            else 5
+        )
+
+        results = (
+            self.retriever.search(
+                resolved_query,
+                top_k=search_k,
+                content_type=
+                    content_type,
+            )
+        )
+
+        # -------------------------------------------------
+        # SUBJECT-CONSISTENCY GUARD
+        # -------------------------------------------------
+        # A contextual follow-up must remain attached to
+        # the subject currently being discussed.
+        #
+        # Example:
+        # Morning Prayer -> "and why?"
+        #
+        # must NOT suddenly retrieve Hawan simply because
+        # Hawan has a passage discussing importance.
+        # -------------------------------------------------
+
+        if (
+            expansive_follow_up
+            and self.state.last_subject
+        ):
+            active_subject = _fold(
+                self.state.last_subject
+            )
+
+            stop_words = {
+                "a",
+                "an",
+                "the",
+                "of",
+                "to",
+                "for",
+                "and",
+                "or",
+                "in",
+                "on",
+                "with",
+            }
+
+            subject_tokens = [
+                token
+                for token
+                in active_subject.split()
+                if (
+                    len(token) >= 3
+                    and token
+                    not in stop_words
+                )
+            ]
+
+            subject_consistent = []
+
+            for row in results:
+                # Expansive follow-ups should not simply
+                # return the same short structured record.
+                if row.get("structured"):
+                    continue
+
+                searchable_text = _fold(
+                    " ".join([
+                        str(
+                            row.get(
+                                "text",
+                                "",
+                            )
+                        ),
+                        str(
+                            row.get(
+                                "source",
+                                "",
+                            )
+                        ),
+                    ])
+                )
+
+                if (
+                    subject_tokens
+                    and all(
+                        token
+                        in searchable_text
+                        for token
+                        in subject_tokens
+                    )
+                ):
+                    subject_consistent.append(
+                        row
+                    )
+
+            results = subject_consistent
+
+            # Do not allow the neural ranker to select an
+            # unrelated subject merely because its wording
+            # resembles the user's follow-up.
+            if not results:
+                return self._answer_from_web(
+                    user_text=
+                        user_text,
+                    resolved_query=
+                        resolved_query,
+                    language=
+                        language,
+                    intent=
+                        "knowledge_search",
+                    policy=
+                        policy,
+                    intent_confidence=
+                        intent_confidence,
+                    policy_confidence=
+                        policy_confidence,
+                    fallback_reason=
+                        (
+                            "no_subject_consistent_"
+                            "local_evidence"
+                        ),
+                )
+
+        # Neural reranking is applied only to
+        # passages already retrieved from the
+        # verified Vedic knowledge base.
+        #
+        # The neural model does not generate
+        # religious facts or responses.
+        results = (
+            self.evidence_ranker
+            .rerank(
+                resolved_query,
+                results,
+            )
+        )
+
+        # Deterministic query-coverage guardrail.
+        # This may promote evidence that better
+        # matches the actual question aspect.
+        results = (
+            self.evidence_guardrail.rerank(
+                resolved_query,
+                results,
+            )
+        )
+
+
+        # Validate evidence before any retrieved
+        # passage is returned to the user.
+        grounding_validation = (
+            self.grounding_validator.validate(
+                resolved_query,
+                results,
+            )
+        )
+
+        if not grounding_validation.get(
+            "accepted",
+            False,
+        ):
+            return self._answer_from_web(
+                user_text=
+                    user_text,
+                resolved_query=
+                    resolved_query,
+                language=
+                    language,
+                intent=
+                    intent,
+                policy=
+                    policy,
+                intent_confidence=
+                    intent_confidence,
+                policy_confidence=
+                    policy_confidence,
+                fallback_reason=
+                    grounding_validation.get(
+                        "reason"
+                    ),
+            )
+
+
+
+        if (
+            not results
+            or float(
+                results[0].get(
+                    "score",
+                    0.0,
+                )
+            )
+            < 0.045
+        ):
+            answer = (
+                "I couldn't find enough "
+                "verified information in "
+                "the Vedic Dharma knowledge "
+                "base to answer that reliably. "
+                "Try naming the mantra, "
+                "bhajan, festival, prayer set "
+                "or resource."
+            )
+
+            self.state.add_assistant(
+                answer
+            )
+
+            return {
+                "answer":
+                    answer,
+                "intent":
+                    intent,
+                "policy":
+                    policy,
+                "intent_confidence":
+                    intent_confidence,
+                "policy_confidence":
+                    policy_confidence,
+                "language":
+                    language,
+                "grounded":
+                    False,
+            }
+
+        best = results[0]
+
+        parent_id = str(
+            best.get(
+                "parent_id",
+                "",
+            )
+        ).strip()
+
+        best_type = best.get(
+            "content_type"
+        )
+
+        structured = (
+            self.resolver.get(
+                best_type,
+                parent_id,
+            )
+            if parent_id
+            else None
+        )
+
+        if (
+            structured
+            and not self.state
+            .is_expansive_follow_up(
+                user_text
+            )
+        ):
+            result = (
+                self._answer_record(
+                    {
+                        "record":
+                            structured,
+                        "record_id":
+                            parent_id,
+                        "content_type":
+                            best_type,
+                        "score":
+                            best.get(
+                                "score"
+                            ),
+                    },
+                    policy,
+                    user_text,
+                )
+            )
+
+            result.update({
+                "intent":
+                    intent,
+                "policy":
+                    policy,
+                "intent_confidence":
+                    intent_confidence,
+                "policy_confidence":
+                    policy_confidence,
+                "retrieval_score":
+                    best.get(
+                        "score"
+                    ),
+                "language":
+                    language,
+            })
+
+            return result
+
+        answer = (
+            self.grounded_builder.answer(
+                    user_text,
+                    results,
+                    language=language,
+                )
+        )
+
+        subject_for_memory = (
+            self.state.last_subject
+            if (
+                self.state.is_follow_up(
+                    user_text
+                )
+                and self.state.last_subject
+            )
+            else best.get(
+                "source"
+            )
+        )
+
+        self.state.remember_subject(
+            subject_for_memory,
+            best_type,
+            None,
+        )
+
+        self.state.add_assistant(
+            answer
+        )
+
+        return {
+            "answer":
+                answer,
+            "intent":
+                intent,
+            "policy":
+                policy,
+            "intent_confidence":
+                intent_confidence,
+            "policy_confidence":
+                policy_confidence,
+            "retrieval_score":
+                best.get(
+                    "score"
+                ),
+            "source":
+                best.get(
+                    "source"
+                ),
+            "content_type":
+                best_type,
+            "language":
+                language,
+            "grounded":
+                True,
+        }
+
+
+if __name__ == "__main__":
+    bot = VedaBotEngine()
+
+    print(
+        "\nVEDABOT V2 LOCAL CHAT"
+        "\n----------------------"
+        "\nType 'exit' to stop."
+    )
+
+    while True:
+        user = input(
+            "\nYou: "
+        ).strip()
+
+        if user.lower() in {
+            "exit",
+            "quit",
+        }:
+            break
+
+        result = bot.answer(
+            user
+        )
+
+        print(
+            "\nVedaBot:",
+            result["answer"],
+        )

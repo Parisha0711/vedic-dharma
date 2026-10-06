@@ -1,0 +1,76 @@
+{
+  "version": "conversation_v3_clean_1",
+  "design": "Contaminated non-Vedic records removed and evaluation repartitioned at source/subject level.",
+  "blocked_source_ids": [
+    "2026_8_7_ljn",
+    "assignment1feedbackdraft"
+  ],
+  "removed_records": 23,
+  "clean_records": 169,
+  "split_counts": {
+    "train": 101,
+    "validation": 27,
+    "test": 41
+  },
+  "source_membership": {
+    "2026_8_7_guru_purnima": [
+      "test"
+    ],
+    "abstention-0": [
+      "train"
+    ],
+    "abstention-1": [
+      "train"
+    ],
+    "abstention-2": [
+      "train"
+    ],
+    "abstention-3": [
+      "train"
+    ],
+    "abstention-4": [
+      "train"
+    ],
+    "abstention-5": [
+      "train"
+    ],
+    "abstention-6": [
+      "validation"
+    ],
+    "abstention-7": [
+      "validation"
+    ],
+    "abstention-8": [
+      "test"
+    ],
+    "abstention-9": [
+      "test"
+    ],
+    "achaman-mantra": [
+      "train"
+    ],
+    "gayatree-mantra": [
+      "train"
+    ],
+    "indriyasparsha-mantra": [
+      "train"
+    ],
+    "marjan-mantra": [
+      "validation"
+    ],
+    "morning_prayer": [
+      "train"
+    ],
+    "pranayama-mantra": [
+      "test"
+    ]
+  },
+  "validation_subjects": [
+    "marjan-mantra"
+  ],
+  "test_subjects": [
+    "2026_8_7_guru_purnima",
+    "pranayama-mantra"
+  ],
+  "important_note": "The new test split must remain untouched during ranker development."
+}

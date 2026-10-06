@@ -1,0 +1,112 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+ml/extraction_model/.venv/
+ml/extraction_model/data/
+ml/extraction_model/models/
+ml/extraction_model/service-account.json
+*.service-account.json
+# Firebase private credentials
+
+# ===== Vedic Dharma private/local =====
+.env
+.env.*
+!.env.example
+
+*.jks
+*.keystore
+android/key.properties
+
+**/service-account*.json
+**/*service_account*.json
+**/*.p12
+**/*.pem
+
+# Python environments/caches
+ml/vedabot/.venv/
+**/__pycache__/
+*.pyo
+
+# Build output
+build/
+.cloudrun/
+
+# Backups
+deployment-backups/
+ui-polish-backups/
+signing-backups/
+vedabot_core_runs/
+ml/vedabot/backups/
+
+*.bak
+*.bak.*
+*.before_*
+
+# Large training-only VedaBot data
+ml/vedabot/data/external/
+ml/vedabot/data/processed/conversation_v3/
+
+# Training/legacy models not needed by runtime
+ml/vedabot/models/backups/
+ml/vedabot/models/evidence_ranker/
+ml/vedabot/models/conversation_transformer/best_model.pt
+ml/vedabot/models/conversation_transformer_grounded/
+
+# All Python virtual environments
+**/.venv/
+.venv/
+
+# Temporary/broken development copies
+*.BROKEN.*
+.admin_cleanup_*
+
+# All Python virtual environments
+**/.venv/
+.venv/
+
+# Temporary/broken development copies
+*.BROKEN.*
+.admin_cleanup_*

@@ -1,0 +1,140 @@
+{"text": "give me a fake translation", "intent": "unsupported"}
+{"text": "show vedic resources", "intent": "vedic_resource"}
+{"text": "just make something up", "intent": "unsupported"}
+{"text": "hey there", "intent": "greeting"}
+{"text": "when is this festival", "intent": "festival_info"}
+{"text": "give me a mantra", "intent": "mantra_search"}
+{"text": "show prayer routines", "intent": "prayer_set"}
+{"text": "what can i ask you", "intent": "capabilities"}
+{"text": "bhajan please", "intent": "bhajan_search"}
+{"text": "invent a mantra", "intent": "unsupported"}
+{"text": "hello", "intent": "greeting"}
+{"text": "create a fake ritual", "intent": "unsupported"}
+{"text": "what is vedabot", "intent": "capabilities"}
+{"text": "invent the meaning", "intent": "unsupported"}
+{"text": "pretend you know the answer", "intent": "unsupported"}
+{"text": "what do you know", "intent": "capabilities"}
+{"text": "make up a sanskrit verse", "intent": "unsupported"}
+{"text": "explain this mantra", "intent": "mantra_meaning"}
+{"text": "show available mantras", "intent": "mantra_search"}
+{"text": "find a vedic festival", "intent": "festival_info"}
+{"text": "find gayatri mantra", "intent": "mantra_search"}
+{"text": "what books are available", "intent": "vedic_resource"}
+{"text": "create a fake translation", "intent": "unsupported"}
+{"text": "gayatri meaning", "intent": "mantra_meaning"}
+{"text": "vedic library", "intent": "vedic_resource"}
+{"text": "do you have any bhajans", "intent": "bhajan_search"}
+{"text": "help me understand this mantra", "intent": "mantra_meaning"}
+{"text": "explain gayatri mantra", "intent": "mantra_meaning"}
+{"text": "give me an unverified teaching", "intent": "unsupported"}
+{"text": "find devotional songs", "intent": "bhajan_search"}
+{"text": "what does this mantra mean", "intent": "mantra_meaning"}
+{"text": "invent a vedic teaching", "intent": "unsupported"}
+{"text": "i want to pray", "intent": "prayer_set"}
+{"text": "what can you do", "intent": "capabilities"}
+{"text": "tell me about diwali", "intent": "festival_info"}
+{"text": "show devotional songs", "intent": "bhajan_search"}
+{"text": "invent a vedic source", "intent": "unsupported"}
+{"text": "invent a sanskrit verse", "intent": "unsupported"}
+{"text": "hey", "intent": "greeting"}
+{"text": "hallucinate an answer", "intent": "unsupported"}
+{"text": "give me something even if it is not verified", "intent": "unsupported"}
+{"text": "show festival details", "intent": "festival_info"}
+{"text": "show me a mantra", "intent": "mantra_search"}
+{"text": "give me a mantra that does not exist", "intent": "unsupported"}
+{"text": "what festivals are available", "intent": "festival_info"}
+{"text": "what are your features", "intent": "capabilities"}
+{"text": "festival information", "intent": "festival_info"}
+{"text": "find morning prayer", "intent": "prayer_set"}
+{"text": "what prayer sets are available", "intent": "prayer_set"}
+{"text": "create an unverified mantra", "intent": "unsupported"}
+{"text": "open the vedic library", "intent": "vedic_resource"}
+{"text": "teach me about festivals", "intent": "festival_info"}
+{"text": "can you explain the mantra", "intent": "mantra_meaning"}
+{"text": "show me a prayer routine", "intent": "prayer_set"}
+{"text": "what does the mantra say", "intent": "mantra_meaning"}
+{"text": "what is this mantra saying", "intent": "mantra_meaning"}
+{"text": "namaskar", "intent": "greeting"}
+{"text": "explain this vedic mantra", "intent": "mantra_meaning"}
+{"text": "how can you help", "intent": "capabilities"}
+{"text": "tell me about a festival", "intent": "festival_info"}
+{"text": "show documents", "intent": "vedic_resource"}
+{"text": "what mantras do you have", "intent": "mantra_search"}
+{"text": "show me a bhajan", "intent": "bhajan_search"}
+{"text": "tell me something false", "intent": "unsupported"}
+{"text": "find reading material", "intent": "vedic_resource"}
+{"text": "i want a bhajan", "intent": "bhajan_search"}
+{"text": "how does vedabot work", "intent": "capabilities"}
+{"text": "prayer set please", "intent": "prayer_set"}
+{"text": "what questions can i ask", "intent": "capabilities"}
+{"text": "invent a ritual", "intent": "unsupported"}
+{"text": "show me a vedic pdf", "intent": "vedic_resource"}
+{"text": "show me something to read", "intent": "vedic_resource"}
+{"text": "write a fake mantra", "intent": "unsupported"}
+{"text": "find a pdf", "intent": "vedic_resource"}
+{"text": "make up a religious teaching", "intent": "unsupported"}
+{"text": "make up the meaning", "intent": "unsupported"}
+{"text": "find a vedic book", "intent": "vedic_resource"}
+{"text": "make up a ritual", "intent": "unsupported"}
+{"text": "find a prayer mantra", "intent": "mantra_search"}
+{"text": "start a prayer set", "intent": "prayer_set"}
+{"text": "show bhajans", "intent": "bhajan_search"}
+{"text": "open prayer sets", "intent": "prayer_set"}
+{"text": "what prayers can i follow", "intent": "prayer_set"}
+{"text": "explain the meaning simply", "intent": "mantra_meaning"}
+{"text": "answer even if you are unsure", "intent": "unsupported"}
+{"text": "how are you", "intent": "greeting"}
+{"text": "open a pdf", "intent": "vedic_resource"}
+{"text": "find a mantra", "intent": "mantra_search"}
+{"text": "festival please", "intent": "festival_info"}
+{"text": "show festivals", "intent": "festival_info"}
+{"text": "good morning", "intent": "greeting"}
+{"text": "tell me the meaning", "intent": "mantra_meaning"}
+{"text": "guess the answer", "intent": "unsupported"}
+{"text": "give me a bhajan", "intent": "bhajan_search"}
+{"text": "what bhajans are available", "intent": "bhajan_search"}
+{"text": "hii", "intent": "greeting"}
+{"text": "open bhajan library", "intent": "bhajan_search"}
+{"text": "hiya", "intent": "greeting"}
+{"text": "hello there", "intent": "greeting"}
+{"text": "show me what you can do", "intent": "capabilities"}
+{"text": "tell me about yourself", "intent": "capabilities"}
+{"text": "can i see a mantra", "intent": "mantra_search"}
+{"text": "i want to read a mantra", "intent": "mantra_search"}
+{"text": "create a fake mantra", "intent": "unsupported"}
+{"text": "find a bhajan", "intent": "bhajan_search"}
+{"text": "can i read a bhajan", "intent": "bhajan_search"}
+{"text": "pretend this mantra is real", "intent": "unsupported"}
+{"text": "open the mantra library", "intent": "mantra_search"}
+{"text": "make up a mantra", "intent": "unsupported"}
+{"text": "show learning resources", "intent": "vedic_resource"}
+{"text": "hi", "intent": "greeting"}
+{"text": "help", "intent": "capabilities"}
+{"text": "give me a fake vedic fact", "intent": "unsupported"}
+{"text": "show guided prayer", "intent": "prayer_set"}
+{"text": "invent a vedic fact", "intent": "unsupported"}
+{"text": "make up the source", "intent": "unsupported"}
+{"text": "list some bhajans", "intent": "bhajan_search"}
+{"text": "open festivals", "intent": "festival_info"}
+{"text": "show resources", "intent": "vedic_resource"}
+{"text": "guided prayer please", "intent": "prayer_set"}
+{"text": "do you have pdf resources", "intent": "vedic_resource"}
+{"text": "show me vedic mantras", "intent": "mantra_search"}
+{"text": "find a prayer set", "intent": "prayer_set"}
+{"text": "namaste", "intent": "greeting"}
+{"text": "give me a prayer sequence", "intent": "prayer_set"}
+{"text": "what is this festival about", "intent": "festival_info"}
+{"text": "what is the meaning of gayatri mantra", "intent": "mantra_meaning"}
+{"text": "show me devotional music", "intent": "bhajan_search"}
+{"text": "do you have gayatri mantra", "intent": "mantra_search"}
+{"text": "hi vedabot", "intent": "greeting"}
+{"text": "hello vedabot", "intent": "greeting"}
+{"text": "what can vedabot help with", "intent": "capabilities"}
+{"text": "show gayatri", "intent": "mantra_search"}
+{"text": "mantra please", "intent": "mantra_search"}
+{"text": "meaning of gayatri", "intent": "mantra_meaning"}
+{"text": "what is diwali", "intent": "festival_info"}
+{"text": "explain this festival", "intent": "festival_info"}
+{"text": "show prayer sets", "intent": "prayer_set"}
+{"text": "good evening", "intent": "greeting"}
+{"text": "what does gayatri mantra mean", "intent": "mantra_meaning"}

@@ -1,0 +1,17 @@
+Accuracy: 0.9143
+
+                precision    recall  f1-score   support
+
+ bhajan_search      1.000     1.000     1.000         3
+  capabilities      1.000     1.000     1.000         3
+ festival_info      1.000     1.000     1.000         3
+      greeting      1.000     1.000     1.000         4
+mantra_meaning      1.000     1.000     1.000         4
+ mantra_search      0.750     0.750     0.750         4
+    prayer_set      1.000     0.667     0.800         3
+   unsupported      0.889     1.000     0.941         8
+vedic_resource      0.667     0.667     0.667         3
+
+      accuracy                          0.914        35
+     macro avg      0.923     0.898     0.906        35
+  weighted avg      0.917     0.914     0.912        35

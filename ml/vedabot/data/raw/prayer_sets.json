@@ -1,0 +1,18 @@
+[
+  {
+    "id": "morning_prayer",
+    "category": "Daily",
+    "textStepDurationSeconds": 5,
+    "items": [
+      {
+        "id": "uYosIeXRSC1xQWejCb56",
+        "type": "mantraGroup",
+        "instruction": ""
+      }
+    ],
+    "title": "Morning Prayer",
+    "description": "A short daily sequence for beginning the day with clarity and peace.",
+    "transitionDelaySeconds": 3,
+    "isFeatured": true
+  }
+]

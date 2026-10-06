@@ -1,0 +1,11 @@
+Test accuracy: 1.0000
+
+                   precision    recall  f1-score   support
+
+follow_up_meaning      1.000     1.000     1.000         1
+          general      1.000     1.000     1.000         6
+          meaning      1.000     1.000     1.000         6
+
+         accuracy                          1.000        13
+        macro avg      1.000     1.000     1.000        13
+     weighted avg      1.000     1.000     1.000        13

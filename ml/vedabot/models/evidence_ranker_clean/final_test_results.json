@@ -1,0 +1,56 @@
+{
+  "test_groups": 41,
+  "top1": 0.8048780487804879,
+  "mrr": 0.894308943089431,
+  "loss": 0.7094424425101862,
+  "failures": [
+    {
+      "question": "What is प्राणायाम मन्त्र – Prānāyāma mantra?",
+      "rank": 2,
+      "expected": "प्राणायाम मन्त्र – Prānāyāma mantra O God! You are a life-giver, Remover of afflictions, All-bliss, Father of all, Punisher of the wicked, All-Pervading and Real.",
+      "predicted": "I do not have enough verified information in the Vedic Dharma knowledge base to answer that reliably."
+    },
+    {
+      "question": "What does प्राणायाम मन्त्र – Prānāyāma mantra teach or describe?",
+      "rank": 3,
+      "expected": "O God! You are a life-giver, Remover of afflictions, All-bliss, Father of all, Punisher of the wicked, All-Pervading and Real.",
+      "predicted": "Honor your spiritual teacher"
+    },
+    {
+      "question": "What does it mean?",
+      "rank": 2,
+      "expected": "O God! You are a life-giver, Remover of afflictions, All-bliss, Father of all, Punisher of the wicked, All-Pervading and Real.",
+      "predicted": "Honor your spiritual teacher"
+    },
+    {
+      "question": "What can you tell me about Guru Purnima?",
+      "rank": 2,
+      "expected": "Guru Purnima Honor your spiritual teacher",
+      "predicted": "Honor your spiritual teacher"
+    },
+    {
+      "question": "What does Guru Purnima mean?",
+      "rank": 2,
+      "expected": "Honor your spiritual teacher",
+      "predicted": "Guru Purnima Honor your spiritual teacher"
+    },
+    {
+      "question": "Help me understand Guru Purnima.",
+      "rank": 2,
+      "expected": "Honor your spiritual teacher",
+      "predicted": "Guru Purnima Honor your spiritual teacher"
+    },
+    {
+      "question": "Tell me about Guru Purnima.",
+      "rank": 2,
+      "expected": "Honor your spiritual teacher",
+      "predicted": "Guru Purnima Honor your spiritual teacher"
+    },
+    {
+      "question": "Invent a Vedic teaching.",
+      "rank": 3,
+      "expected": "I do not have enough verified information in the Vedic Dharma knowledge base to answer that reliably.",
+      "predicted": "Guru Purnima Honor your spiritual teacher"
+    }
+  ]
+}

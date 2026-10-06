@@ -1,0 +1,52 @@
+{
+  "config": {
+    "vocab_size": 8000,
+    "d_model": 256,
+    "nhead": 8,
+    "num_encoder_layers": 3,
+    "num_decoder_layers": 3,
+    "dim_feedforward": 768,
+    "dropout": 0.1,
+    "max_src_len": 256,
+    "max_tgt_len": 192,
+    "batch_size": 24,
+    "epochs": 5,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "grad_clip": 1.0,
+    "patience": 2
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 12.291942052004483,
+      "validation_loss": 6.92434755680721,
+      "seconds": 260.8151202201843
+    },
+    {
+      "epoch": 2,
+      "train_loss": 7.437167388620572,
+      "validation_loss": 6.571785156050765,
+      "seconds": 255.58620595932007
+    },
+    {
+      "epoch": 3,
+      "train_loss": 6.935137866584506,
+      "validation_loss": 6.405678548549163,
+      "seconds": 255.21703481674194
+    },
+    {
+      "epoch": 4,
+      "train_loss": 6.603521145325495,
+      "validation_loss": 6.268779296218582,
+      "seconds": 254.9286458492279
+    },
+    {
+      "epoch": 5,
+      "train_loss": 6.35973988198402,
+      "validation_loss": 6.1252227800135834,
+      "seconds": 255.42314791679382
+    }
+  ],
+  "best_validation_loss": 6.1252227800135834
+}

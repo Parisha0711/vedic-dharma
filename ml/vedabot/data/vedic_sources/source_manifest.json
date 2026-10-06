@@ -1,0 +1,72 @@
+{
+  "corpus_name": "VedaBot Strict Vedic Knowledge Corpus",
+  "tradition": "Vedic / Arya Samaj",
+  "rules": {
+    "allow_puranic_authority": false,
+    "allow_random_hindu_web_sources_as_authority": false,
+    "primary_sources_preferred": true,
+    "distinguish_primary_from_commentary": true
+  },
+  "sources": [
+    {
+      "id": "rigveda",
+      "title": "Rigveda",
+      "authority_class": "primary_veda",
+      "source_class": "primary",
+      "approved_as_vedic_authority": true,
+      "status": "pending_clean_source",
+      "files": [],
+      "notes": "Previous 9.1 MB merged PDF quarantined because body contained Atharvaveda material."
+    },
+    {
+      "id": "yajurveda",
+      "title": "Yajurveda",
+      "authority_class": "primary_veda",
+      "source_class": "primary",
+      "approved_as_vedic_authority": true,
+      "status": "approved_for_processing",
+      "files": [
+        "primary/yajurveda/Yajurveda_Tulsi_Ram.pdf"
+      ],
+      "translator": "Dr. Tulsi Ram"
+    },
+    {
+      "id": "samaveda",
+      "title": "Samaveda",
+      "authority_class": "primary_veda",
+      "source_class": "primary",
+      "approved_as_vedic_authority": true,
+      "status": "approved_for_processing",
+      "files": [
+        "primary/samaveda/Samaveda_Tulsi_Ram.pdf"
+      ],
+      "translator": "Dr. Tulsi Ram"
+    },
+    {
+      "id": "atharvaveda",
+      "title": "Atharvaveda",
+      "authority_class": "primary_veda",
+      "source_class": "primary",
+      "approved_as_vedic_authority": true,
+      "status": "approved_for_processing",
+      "files": [
+        "primary/atharvaveda/Atharvaveda_Tulsi_Ram.pdf"
+      ],
+      "translator": "Dr. Tulsi Ram"
+    },
+    {
+      "id": "satyarth_prakash",
+      "title": "Satyarth Prakash",
+      "author": "Maharishi Dayanand Saraswati",
+      "authority_class": "secondary_dayanand",
+      "source_class": "secondary",
+      "approved_as_vedic_authority": true,
+      "is_puranic_source": false,
+      "status": "approved_for_processing",
+      "files": [
+        "dayanand/satyarth_prakash/Satyarth_Prakash_English.pdf"
+      ],
+      "notes": "Secondary explanatory source. Must never be presented as the literal Veda."
+    }
+  ]
+}
