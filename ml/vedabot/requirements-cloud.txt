@@ -28,3 +28,5 @@ python-dotenv==1.2.3
 pypdf==6.19.0
 PyYAML==6.0.3
 regex==2026.9.10
+
+google-auth>=2.40.0,<3.0.0

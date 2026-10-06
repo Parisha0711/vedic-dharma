@@ -48,7 +48,7 @@ class VedaBotService {
             headers: const <String, String>{'Content-Type': 'application/json'},
             body: jsonEncode(body),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 120));
 
       if (response.statusCode != 200) {
         throw Exception(

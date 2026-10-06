@@ -107,7 +107,7 @@ class _VedaBotScreenState extends State<VedaBotScreen> {
         messages.add(
           const VedaBotMessage(
             text:
-                'I could not reach the VedaBot service right now. Please make sure the local VedaBot server is running and try again.',
+                'VedaBot is temporarily unavailable. Please check your internet connection and try again.',
             isUser: false,
             isError: true,
           ),

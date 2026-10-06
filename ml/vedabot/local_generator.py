@@ -1,3 +1,4 @@
+import os
 import threading
 import torch
 
@@ -68,6 +69,74 @@ class LocalGenerator:
         user,
         max_new_tokens=260,
     ):
+        # VD_REMOTE_QWEN_CLOUD_V1
+        #
+        # Production Cloud Run sends Qwen inference to the
+        # dedicated private GPU service.
+        #
+        # Local development keeps the original local model
+        # whenever VEDABOT_QWEN_URL is not configured.
+        remote_url = os.environ.get(
+            "VEDABOT_QWEN_URL",
+            "",
+        ).strip().rstrip("/")
+
+        if remote_url:
+            import requests
+
+            headers = {
+                "Content-Type":
+                    "application/json",
+            }
+
+            if os.environ.get(
+                "K_SERVICE",
+                "",
+            ).strip():
+                from google.auth.transport.requests import (
+                    Request as GoogleAuthRequest,
+                )
+                from google.oauth2 import id_token
+
+                token = id_token.fetch_id_token(
+                    GoogleAuthRequest(),
+                    remote_url,
+                )
+
+                headers[
+                    "Authorization"
+                ] = f"Bearer {token}"
+
+            response = requests.post(
+                f"{remote_url}/generate",
+                headers=headers,
+                json={
+                    "system": system,
+                    "user": user,
+                    "max_new_tokens":
+                        max_new_tokens,
+                },
+                timeout=240,
+            )
+
+            response.raise_for_status()
+
+            payload = response.json()
+
+            result = str(
+                payload.get(
+                    "text",
+                    "",
+                )
+            ).strip()
+
+            if not result:
+                raise RuntimeError(
+                    "Remote Qwen returned an empty response."
+                )
+
+            return result
+
         self._ensure_loaded()
 
         tokenizer = self.__class__._tokenizer
