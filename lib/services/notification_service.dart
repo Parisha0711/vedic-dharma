@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as timezone_data;
 import 'package:timezone/timezone.dart' as timezone;
@@ -124,6 +125,64 @@ class NotificationService {
     );
   }
 
+  // Reports scheduling outcomes without changing existing reminder callers.
+  static Future<NotificationScheduleOutcome> tryScheduleReminder({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledDate,
+    String? payload,
+  }) {
+    return ReminderNotificationScheduler(
+      requestPermission: () async {
+        await initialize();
+        if (kIsWeb) return false;
+        switch (defaultTargetPlatform) {
+          case TargetPlatform.android:
+            return await _notifications
+                    .resolvePlatformSpecificImplementation<
+                      AndroidFlutterLocalNotificationsPlugin
+                    >()
+                    ?.requestNotificationsPermission() ??
+                false;
+          case TargetPlatform.iOS:
+            return await _notifications
+                    .resolvePlatformSpecificImplementation<
+                      IOSFlutterLocalNotificationsPlugin
+                    >()
+                    ?.requestPermissions(
+                      alert: true,
+                      badge: true,
+                      sound: true,
+                    ) ??
+                false;
+          case TargetPlatform.macOS:
+            return await _notifications
+                    .resolvePlatformSpecificImplementation<
+                      MacOSFlutterLocalNotificationsPlugin
+                    >()
+                    ?.requestPermissions(
+                      alert: true,
+                      badge: true,
+                      sound: true,
+                    ) ??
+                false;
+          default:
+            return false;
+        }
+      },
+      scheduleNotification: (date) => _notifications.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: timezone.TZDateTime.from(date, timezone.local),
+        notificationDetails: _notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: payload,
+      ),
+    ).schedule(scheduledDate);
+  }
+
   // Cancels one scheduled notification by id.
   static Future<void> cancelReminder(int id) async {
     await initialize();
@@ -134,5 +193,38 @@ class NotificationService {
   static Future<void> cancelAll() async {
     await initialize();
     await _notifications.cancelAll();
+  }
+}
+
+enum NotificationScheduleOutcome {
+  scheduled,
+  permissionDenied,
+  expired,
+  failed,
+}
+
+// Checks time and permission before handing the reminder to the operating system.
+class ReminderNotificationScheduler {
+  ReminderNotificationScheduler({
+    required this.requestPermission,
+    required this.scheduleNotification,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final Future<bool> Function() requestPermission;
+  final Future<void> Function(DateTime) scheduleNotification;
+  final DateTime Function() _now;
+
+  Future<NotificationScheduleOutcome> schedule(DateTime date) async {
+    if (!date.isAfter(_now())) return NotificationScheduleOutcome.expired;
+    try {
+      final granted = await requestPermission();
+      if (!date.isAfter(_now())) return NotificationScheduleOutcome.expired;
+      if (!granted) return NotificationScheduleOutcome.permissionDenied;
+      await scheduleNotification(date);
+      return NotificationScheduleOutcome.scheduled;
+    } catch (_) {
+      return NotificationScheduleOutcome.failed;
+    }
   }
 }
