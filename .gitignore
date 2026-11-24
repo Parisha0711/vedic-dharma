@@ -67,6 +67,8 @@ android/key.properties
 
 # Python environments/caches
 ml/vedabot/.venv/
+/.venv-vedabot312/
+/.venv-vedabot/
 **/__pycache__/
 *.pyo
 
