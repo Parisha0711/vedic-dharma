@@ -69,13 +69,7 @@ class LocalGenerator:
         user,
         max_new_tokens=260,
     ):
-        # VD_REMOTE_QWEN_CLOUD_V1
-        #
-        # Production Cloud Run sends Qwen inference to the
-        # dedicated private GPU service.
-        #
-        # Local development keeps the original local model
-        # whenever VEDABOT_QWEN_URL is not configured.
+        # Uses remote Qwen inference when configured; otherwise loads the model locally.
         remote_url = os.environ.get(
             "VEDABOT_QWEN_URL",
             "",

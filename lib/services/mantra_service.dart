@@ -19,7 +19,7 @@ class MantraService {
     await _mantrasCollection.doc(mantraId).delete();
   }
 
-  // Firebase will keep sending updated list of mantras whenever the database changes
+  // Streams the mantra list when its Firestore collection changes.
   static Stream<List<Mantra>> watchMantras() {
     return _mantrasCollection.snapshots().map((snapshot) {
       // All documents Firebase gives us

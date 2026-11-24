@@ -38,8 +38,7 @@ MAX_PDF_PAGES = 200
 SOURCE_CONFIRMATION_THRESHOLD = 0.62
 LANGUAGE_CONFIDENCE_THRESHOLD = 0.72
 
-# PDF imports are queued so a 160-page book never has to stay inside one
-# mobile HTTP request. One task handles only a small range of pages.
+# Processes PDFs in queued page batches to keep the initial request short.
 TASKS_LOCATION = os.getenv("TASKS_LOCATION", "us-east1")
 TASKS_QUEUE = os.getenv("TASKS_QUEUE", "vedic-imports")
 SERVICE_URL = os.getenv("SERVICE_URL", "").rstrip("/")

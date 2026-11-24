@@ -10,8 +10,8 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Rebuilds whenever the user signs in or signs out
-    // User? is mullable because Firebase emits null when nobody is signed in
+    // Updates the screen when Firebase reports a sign-in or sign-out.
+    // Firebase returns null when nobody is signed in.
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       // AsyncSnapshot contains the latest user and connection state.

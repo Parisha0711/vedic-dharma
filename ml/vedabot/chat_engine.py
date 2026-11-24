@@ -724,7 +724,7 @@ class VedaBotEngine:
             EvidenceSelectionGuardrail()
         )
 
-        # Brain v2
+        # Creates the Qwen generator used for grounded answers.
         self.local_generator = (
             LocalGenerator()
         )

@@ -3,12 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class VedaBotService {
-  // macOS/local development backend.
-  //
-  // Later, when testing on Android or deploying the API,
-  // this can be changed using:
-  //
-  // --dart-define=VEDABOT_BASE_URL=http://...
+  // Overrides the default backend URL through VEDABOT_BASE_URL at build time.
   static const String _baseUrl = String.fromEnvironment(
     'VEDABOT_BASE_URL',
     defaultValue: 'https://vedic-dharma-vedabot-7xzx6xd2ia-ue.a.run.app',

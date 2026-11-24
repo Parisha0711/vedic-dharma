@@ -101,7 +101,7 @@ class AudioRecordingService {
 
       await fileReference.delete();
     } catch (_) {
-      // If the file is already missing, still remove the Firestore record.
+      // Still removes the Firestore record if deleting the audio file fails.
     }
 
     await _audioRecordingsCollection.doc(recording.id).delete();

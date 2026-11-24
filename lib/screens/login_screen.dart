@@ -93,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Google-Sign in method and then Firebase
+  // Signs the user in to Firebase using their Google account.
   Future<void> signInWithGoogle() async {
     setState(() {
       isLoading = true;

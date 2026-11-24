@@ -1,7 +1,6 @@
 import 'package:vedic_dharma/models/import_candidate.dart';
 
-// This service is the "brain" that guesses what kind of content was imported.
-// It does not save to Firebase. It only detects and prepares review candidates.
+// Detects imported content types and prepares local review candidates.
 class ContentExtractionService {
   ContentExtractionService._();
 
