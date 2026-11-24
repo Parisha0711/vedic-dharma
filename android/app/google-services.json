@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "198661453366-s60prhktasoku1cngrdtlg1meja5e72j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.parisha.vedicdharma",
+            "certificate_hash": "e83948909400ed2a33ca19843254c014d153bceb"
+          }
+        },
+        {
           "client_id": "198661453366-cjqakfefaum93rdgfdigt7jsm3fnhlsr.apps.googleusercontent.com",
           "client_type": 3
         }
