@@ -4,25 +4,19 @@ import 'package:vedic_dharma/screens/main_shell.dart';
 import 'package:vedic_dharma/screens/register_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-// Displays Sign-in interface for existing users
-// Stateful because form values, visibility, loading and errors can change.
+// Signs users in with email or Google through Firebase Authentication.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
-  // Stores controllers and changing data used by login form
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-// Controllers provide access to text entered in each field
 class _LoginScreenState extends State<LoginScreen> {
-  // Stores email address entered by the user.
   final TextEditingController emailController = TextEditingController();
 
-  // Stores password entered by the user
   final TextEditingController passwordController = TextEditingController();
 
-  //Identifies form so its fields can be validated together
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
   // Controls whether password characters are hidden
@@ -71,7 +65,6 @@ class _LoginScreenState extends State<LoginScreen> {
       // Avoids updating UI if screen was removed during async request
       if (!mounted) return;
 
-      // Signed in successfully
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (context) => const MainShell()),
@@ -104,26 +97,24 @@ class _LoginScreenState extends State<LoginScreen> {
       final GoogleSignInAccount googleUser = await GoogleSignIn.instance
           .authenticate();
 
-      // Obtain authentication token
+      // Gets the Google ID token for Firebase Authentication.
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
-      // Create credential Firebase
+      // Creates a Firebase credential from the Google ID token.
       final OAuthCredential credential = GoogleAuthProvider.credential(
         idToken: googleAuth.idToken,
       );
 
-      // Authenticate with Firebase
       await FirebaseAuth.instance.signInWithCredential(credential);
       if (!mounted) return;
 
-      // Signed in successfully
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (context) => const MainShell()),
         (route) => false,
       );
     } on GoogleSignInException catch (error) {
-      // Closing the Google window intentionallly is not an error
+      // Treats a cancelled Google sign-in as a normal dismissal.
       if (error.code == GoogleSignInExceptionCode.canceled) {
         return;
       }
@@ -177,7 +168,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Builds visible login interface
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -190,10 +180,8 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Icon
                 Icon(Icons.local_fire_department_rounded, size: 48),
 
-                // Title
                 SizedBox(height: 40),
                 Text(
                   'WELCOME BACK',
@@ -201,14 +189,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
                 ),
 
-                // Subtitle
                 SizedBox(height: 23),
                 Text(
                   'Sign In To Continue your Journey',
                   textAlign: TextAlign.center,
                 ),
 
-                // Email Field
                 SizedBox(height: 40),
                 TextFormField(
                   controller: emailController,
@@ -233,7 +219,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
 
-                // Password Field
                 SizedBox(height: 23),
                 TextFormField(
                   controller: passwordController,
@@ -281,7 +266,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                //Sign-In Button; will validate form and sign the user in with firebase
                 SizedBox(height: 24),
                 FilledButton(
                   // Prevents duplicate requests and controls loading indicator
@@ -295,7 +279,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       : const Text('Sign In'),
                 ),
 
-                // Allows Google-sign
                 SizedBox(height: 16),
                 Row(
                   children: [
@@ -311,7 +294,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   label: const Text('Continue with Google'),
                 ),
 
-                // Allows new users to open account-registration Screen
                 SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -338,7 +320,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // Releases text controllers when screen removed
+  // Releases the form's text controllers.
   @override
   void dispose() {
     emailController.dispose();

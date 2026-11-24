@@ -95,11 +95,7 @@ def _fold(text):
 
 
 
-# VD_INTENT_AWARE_EXTRACTIVE_FALLBACK_V1
-#
-# Safe deterministic rendering used only when generated answers fail
-# validation. It never adds religious/theological claims. It only
-# selects text already present in the verified grounded fallback.
+# Formats the grounded fallback for the user's requested level of detail.
 def _vd_intent_aware_fallback(user_text, grounded_answer):
     import re
 
@@ -293,13 +289,7 @@ def _vd_intent_aware_fallback(user_text, grounded_answer):
 
 
 
-# VD_STRUCTURED_INTENT_FALLBACK_V2
-#
-# Selects an appropriate VERIFIED field from a structured Vedic
-# record before using the existing deterministic intent renderer.
-#
-# It does not invent facts or theology. It only uses fields already
-# stored in the verified record.
+# Selects a stored field from the current record before formatting the fallback.
 def _vd_structured_intent_fallback(
     user_text,
     record,
@@ -390,12 +380,10 @@ def _vd_structured_intent_fallback(
     ):
         return current_answer
 
-    # --------------------------------------------------------
     # Select verified text.
     #
     # Meaning fields are preferred. If they do not exist,
     # explanation/description are used. Nothing external is added.
-    # --------------------------------------------------------
 
     field_order = (
         "meaning",
@@ -444,15 +432,12 @@ def _vd_structured_intent_fallback(
     if not sentences:
         return current_answer
 
-    # --------------------------------------------------------
-    # CENTRAL-IDEA RANKING
     #
     # Prefer the actual petition/purpose of a prayer or mantra
     # over surrounding descriptions of divine attributes.
     #
     # This remains extractive: scores only decide which existing
     # verified sentence is displayed.
-    # --------------------------------------------------------
 
     positive_weights = {
         "intellect": 12,
@@ -532,10 +517,7 @@ def _vd_structured_intent_fallback(
             evidence_text,
         )
 
-    # --------------------------------------------------------
-    # SIMPLE
     # One strongest verified sentence.
-    # --------------------------------------------------------
 
     if is_simple:
         sentence = meaningful[0][2].strip()
@@ -554,13 +536,10 @@ def _vd_structured_intent_fallback(
             or current_answer
         )
 
-    # --------------------------------------------------------
-    # MEANING
     # Return up to two central verified statements.
     #
     # After ranking, restore their source order so the response
     # reads naturally.
-    # --------------------------------------------------------
 
     if is_meaning:
         chosen = meaningful[:2]
@@ -579,13 +558,10 @@ def _vd_structured_intent_fallback(
             or current_answer
         )
 
-    # --------------------------------------------------------
-    # OVERVIEW
     #
     # Use the stored title plus the strongest central verified
     # statement. The source continues to be displayed separately
     # by the existing Verified source card.
-    # --------------------------------------------------------
 
     if is_overview:
         title = ""
@@ -616,11 +592,7 @@ def _vd_structured_intent_fallback(
 
 
 
-# VD_SIMPLE_REQUEST_GUARD_V3
-#
-# Explicit simple-explanation requests use the deterministic,
-# verified extractive fallback instead of allowing a later
-# generated answer to overwrite it.
+# Keeps simple explanations on the verified extractive path.
 def _vd_is_simple_explanation_request(user_text):
     import re
 
@@ -968,7 +940,6 @@ class VedaBotEngine:
         return None
 
 
-    # VD_SOURCE_AWARE_TOPIC_RERANK_V6
     @staticmethod
     def _ascii_fold_for_search(value):
         """
@@ -1399,7 +1370,6 @@ class VedaBotEngine:
             *remaining,
         ]
 
-    # VD_STRUCTURED_PRESENTATION_V8
     def _format_locked_vedkijyoti_answer(
         self,
         query,
@@ -1433,9 +1403,6 @@ class VedaBotEngine:
         if not raw:
             return None
 
-        # ---------------------------------------------
-        # SHANTI PATH
-        # ---------------------------------------------
         if (
             "shanti" in query_folded
             and "path" in query_folded
@@ -1581,9 +1548,6 @@ class VedaBotEngine:
 
             return "\n".join(parts)
 
-        # ---------------------------------------------
-        # AYUSHKAM PADDHATI
-        # ---------------------------------------------
         if (
             "ayushkam" in query_folded
             and "paddhati" in query_folded
@@ -1609,9 +1573,6 @@ class VedaBotEngine:
                 f"{source}"
             )
 
-        # ---------------------------------------------
-        # BHAJAN
-        # ---------------------------------------------
         if "bhajan" in query_folded:
             first_heading = re.search(
                 r"(?m)^\s*(\d+)\.\s*(.+?)\s*$",
@@ -2083,7 +2044,6 @@ class VedaBotEngine:
             )
 
 
-        # VD_APPLY_STRUCTURED_INTENT_FALLBACK_V2
         #
         # Keep the deterministic structured fallback conversational.
         # Qwen may still replace this later, but only if both existing
@@ -2905,16 +2865,12 @@ class VedaBotEngine:
             reverse=True,
         )
 
-        # -------------------------------------------------
-        # VEDIC WEB SOURCE PRIORITY
-        # -------------------------------------------------
         # When the active conversation came from Vedic
         # Dharma content, directly relevant Arya Samaj
         # sources are preferred over generic web sources
         # whenever suitable evidence is available.
         #
         # General web questions are unaffected.
-        # -------------------------------------------------
 
         vedic_types = {
             "mantra",
@@ -3292,11 +3248,7 @@ class VedaBotEngine:
                     language,
             }
 
-        # VD_VERIFIED_SOURCE_MEMORY_FOLLOWUP_V4
-        #
-        # Explicit "source" after a verified unstructured answer
-        # must reuse the exact evidence already used.
-        # It must never escape to web retrieval.
+        # Reuses the previous evidence for source-only follow-up questions.
         if (
             explicit_policy == "source"
             and self.state.last_evidence
@@ -3306,11 +3258,7 @@ class VedaBotEngine:
                 for item in self.state.last_evidence
             ]
 
-            # VD_VISIBLE_SOURCE_MEMORY_V5
-            #
-            # Prefer the sources that were actually presented in the
-            # previous answer. last_evidence can contain extra retrieval
-            # candidates that did not contribute to the displayed answer.
+            # Prefers sources shown in the previous answer over unused retrieval candidates.
             verified_sources = []
 
             previous_answer = str(
@@ -3413,21 +3361,7 @@ class VedaBotEngine:
             }
 
 
-        # ==============================================
-        # BRAIN V2 MEMORY-FIRST FOLLOW-UP
-        # ==============================================
-        # If the user is clearly referring to the
-        # previous unstructured knowledge answer,
-        # answer from the exact evidence already used.
-        #
-        # This runs BEFORE intent/web routing so that:
-        #
-        # "what does that mean?"
-        # "explain that simply"
-        # "tell me more"
-        #
-        # cannot accidentally escape to the web.
-        # ==============================================
+        # Answers referential follow-ups from the evidence already used, before routing to web search.
 
         if (
             self.state.last_evidence
@@ -3698,15 +3632,7 @@ class VedaBotEngine:
         ):
             policy = "general"
 
-        # -------------------------------------------------
-        # EXPLICIT POLICY SUBJECT LOCK
-        # -------------------------------------------------
-        # If the user explicitly requests the meaning,
-        # original text, transliteration, source or
-        # contents of the current structured record,
-        # keep the existing subject locked even if a
-        # typo prevents is_follow_up() from matching.
-        # -------------------------------------------------
+        # Keeps explicit meaning, text, transliteration and source requests on the current record.
 
         if (
             entity is None
@@ -3879,7 +3805,6 @@ class VedaBotEngine:
                 **extra,
             }
 
-        # BRAIN V2 TOPIC RESET
         # A clearly new question must not inherit
         # the previous subject/evidence.
         if (
@@ -3906,7 +3831,6 @@ class VedaBotEngine:
             )
         )
 
-        # BRAIN V2 FOLLOW-UP LOCK
         # Previous verified evidence takes priority
         # over accidental web-search classification.
         if (
@@ -3918,9 +3842,6 @@ class VedaBotEngine:
             intent = "knowledge_search"
             intent_confidence = 1.0
 
-        # -------------------------------------------------
-        # BRAIN V2 DOMAIN GATE
-        # -------------------------------------------------
         # Clear new topics that are obviously outside
         # the Vedic domain before searching the Vedic
         # scripture corpus.
@@ -4121,7 +4042,6 @@ class VedaBotEngine:
             )
         )
 
-        # BRAIN V2 REMEMBERED EVIDENCE
         if (
             self.state.is_follow_up(
                 user_text
@@ -4148,18 +4068,7 @@ class VedaBotEngine:
 
             results = merged
 
-        # -------------------------------------------------
-        # SUBJECT-CONSISTENCY GUARD
-        # -------------------------------------------------
-        # A contextual follow-up must remain attached to
-        # the subject currently being discussed.
-        #
-        # Example:
-        # Morning Prayer -> "and why?"
-        #
-        # must NOT suddenly retrieve Hawan simply because
-        # Hawan has a passage discussing importance.
-        # -------------------------------------------------
+        # Keeps contextual follow-up evidence attached to the current subject.
 
         if (
             expansive_follow_up
@@ -4260,12 +4169,7 @@ class VedaBotEngine:
                         ),
                 )
 
-        # Neural reranking is applied only to
-        # passages already retrieved from the
-        # verified Vedic knowledge base.
-        #
-        # The neural model does not generate
-        # religious facts or responses.
+        # Reranks retrieved evidence without generating new claims.
         results = (
             self.evidence_ranker
             .rerank(
@@ -4285,11 +4189,7 @@ class VedaBotEngine:
         )
 
 
-        # VD_SOURCE_AWARE_TOPIC_RERANK_V6
-        # Explicit source requests are deterministic
-        # constraints. Neural reranking must not silently
-        # change "According to VedKiJyoti" into another
-        # source.
+        # Preserves an explicitly requested source during neural reranking.
         if source_hint == "vedkijyoti":
             results = (
                 self._prefer_vedkijyoti_results(
@@ -4458,41 +4358,14 @@ class VedaBotEngine:
 
             return result
 
-        # BRAIN V2 GROUNDED GENERATION
 
-        # -------------------------------------------------
-        # FINAL ANSWER EVIDENCE ORDER
-        # -------------------------------------------------
-        #
-        # For practical instruction material, preserve
-        # different aspects of a multipart question.
-        #
-        # Example:
-        #   "Why is Hawan important and what are its
-        #    benefits?"
-        #
-        # should use the strongest "importance" passage
-        # plus the strongest "benefits" passage instead
-        # of two passages covering the same aspect.
-        # -------------------------------------------------
+        # Keeps different parts of a multipart question represented in the selected evidence.
 
         answer_results = list(
             results
         )
 
-        # -------------------------------------------------
-        # MULTIPART EVIDENCE SELECTION
-        # -------------------------------------------------
-        #
-        # The deterministic guardrail identifies which
-        # semantic aspect each passage addresses.
-        #
-        # When several passages address the SAME aspect,
-        # the frozen neural evidence ranker decides which
-        # passage is strongest.
-        #
-        # Higher neural_rank_score is better.
-        # -------------------------------------------------
+        # Uses the neural ranker to choose between passages covering the same question aspect.
 
         aspect_order = []
 
@@ -4544,7 +4417,6 @@ class VedaBotEngine:
             if len(selected) >= 2:
                 answer_results = selected
 
-        # VD_SECTION_LOCK_EXTRACTIVE_V7
         # Some VedKiJyoti requests describe one concrete
         # section/song. Do not allow multipart selection or
         # generation to mix neighbouring sections, songs or
@@ -4559,9 +4431,6 @@ class VedaBotEngine:
                 )
             )
 
-            # ---------------------------------------------
-            # BHAJAN
-            # ---------------------------------------------
             # _group_best_bhajan() already reconstructs the
             # title chunk + its continuation chunks.
             #
@@ -4576,9 +4445,6 @@ class VedaBotEngine:
 
                 special_evidence_locked = True
 
-            # ---------------------------------------------
-            # AYUSHKAM PADDHATI
-            # ---------------------------------------------
             elif (
                 "ayushkam" in special_query
                 and "paddhati" in special_query
@@ -4642,9 +4508,6 @@ class VedaBotEngine:
 
                     special_evidence_locked = True
 
-            # ---------------------------------------------
-            # SHANTI PATH
-            # ---------------------------------------------
             elif (
                 "shanti" in special_query
                 and "path" in special_query
@@ -4724,9 +4587,7 @@ class VedaBotEngine:
             )
         )
 
-        # VD_STRUCTURED_PRESENTATION_V8
-        # Replace the raw evidence dump with a
-        # deterministic content-specific presentation.
+        # Formats structured evidence for its content type instead of returning a raw dump.
         if (
             special_evidence_locked
             and answer_results
@@ -4888,7 +4749,6 @@ class VedaBotEngine:
                 + type(exc).__name__
             )
 
-        # VD_SECTION_LOCK_EXTRACTIVE_V7
         # For locked VedKiJyoti evidence, discard any
         # generated paraphrase. The deterministic fallback
         # is safer and cannot mix another bhajan/section or
@@ -4904,10 +4764,7 @@ class VedaBotEngine:
                 "vedkijyoti_section_locked"
             )
 
-        # BRAIN V2 SOURCE ATTRIBUTION
-        # synthesize() uses one passage for an
-        # explanation follow-up and at most two
-        # for a normal synthesis.
+        # Attributes the passages used for explanation or synthesis.
 
         evidence_used_count = (
             1

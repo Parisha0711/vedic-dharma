@@ -30,8 +30,7 @@ def main():
     rows = load_rows()
     texts = [row["text"] for row in rows]
 
-    # Character patterns handle Devanagari, Roman text, punctuation,
-    # OCR spacing mistakes, and partial line matches.
+    # Uses character patterns to tolerate mixed scripts, OCR spacing and partial matches.
     vectorizer = TfidfVectorizer(
         analyzer="char_wb",
         ngram_range=(3, 6),

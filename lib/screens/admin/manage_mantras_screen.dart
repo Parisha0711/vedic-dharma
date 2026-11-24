@@ -410,7 +410,7 @@ class _ManageMantrasScreenState extends State<ManageMantrasScreen> {
   }
 
   // Opens a bottom sheet for creating or editing a mantra group.
-  // A mantra group is like a named folder: "Swasti Vachan" can contain many mantra ids.
+  // Groups store links to existing mantras.
   Future<void> showMantraGroupForm(
     BuildContext context, {
     MantraGroup? group,
@@ -435,7 +435,7 @@ class _ManageMantrasScreenState extends State<ManageMantrasScreen> {
       return;
     }
 
-    // The saved order is important because Guided Mode will play it in order.
+    // Preserves the playback order used by Guided Mode.
     final Set<String> availableMantraIds = availableMantras
         .map((Mantra mantra) => mantra.id)
         .toSet();
@@ -840,7 +840,6 @@ class _ManageMantrasScreenState extends State<ManageMantrasScreen> {
                     ? StreamBuilder<List<MantraGroup>>(
                         stream: MantraGroupService.watchMantraGroups(),
                         builder: (context, snapshot) {
-                          // While Firebase is still loading, show a spinner.
                           if (snapshot.connectionState ==
                               ConnectionState.waiting) {
                             return const Center(
@@ -848,25 +847,20 @@ class _ManageMantrasScreenState extends State<ManageMantrasScreen> {
                             );
                           }
 
-                          // If Firebase fails, show a readable error message.
                           if (snapshot.hasError) {
                             return const Center(
                               child: Text('Unable to load mantra groups'),
                             );
                           }
 
-                          // snapshot.data contains the list Firebase gave us.
-                          // If it is null, use an empty list instead.
                           final List<MantraGroup> groups = snapshot.data ?? [];
 
-                          // If there are no groups yet, tell the admin clearly.
                           if (groups.isEmpty) {
                             return const Center(
                               child: Text('No mantra groups found'),
                             );
                           }
 
-                          // Builds a scrollable list of all mantra groups.
                           return ListView.separated(
                             itemCount: groups.length,
                             separatorBuilder: (context, index) =>

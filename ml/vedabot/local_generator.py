@@ -92,6 +92,7 @@ class LocalGenerator:
                 )
                 from google.oauth2 import id_token
 
+                # Authenticates the remote request with the Cloud Run service identity.
                 token = id_token.fetch_id_token(
                     GoogleAuthRequest(),
                     remote_url,
@@ -253,12 +254,7 @@ NON_VEDIC
             evidence or []
         )
 
-        # Practical instruction content uses the
-        # deterministic grounded answer builder.
-        #
-        # This prevents the pretrained generator
-        # from expanding practical claims beyond
-        # what the verified source actually says.
+        # Leaves practical instructions to the deterministic grounded answer builder.
         if (
             evidence
             and str(
@@ -270,8 +266,7 @@ NON_VEDIC
         ):
             return ""
 
-        # A direct explanation should use only the
-        # exact passage currently being discussed.
+        # Uses only the current passage for direct explanation requests.
         if explanation_follow_up:
             selected_evidence = evidence[:1]
 

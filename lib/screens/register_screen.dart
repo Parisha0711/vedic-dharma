@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:vedic_dharma/screens/main_shell.dart';
 
-// Displays account-creation interface for new users
-// Stateful because form values, loading and errors can change
+// Creates an account using Firebase Authentication.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -11,29 +10,22 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-// Stores controllers and changing data used by registration
 class _RegisterScreenState extends State<RegisterScreen> {
-  // Stores full name entered by user
   final TextEditingController fullNameController = TextEditingController();
 
-  // Stores email address entered by user
   final TextEditingController emailController = TextEditingController();
 
-  // Stores password entered by the user
   final TextEditingController passwordController = TextEditingController();
 
-  //Stores confirm password entered by user
   final TextEditingController confirmPasswordController =
       TextEditingController();
 
-  // Identifies form so that keys can be validated together
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
-  // Password visibility booleans
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
 
-  // Prevents repeated requests while Firebase creates account
+  // Prevents repeated registration requests.
   bool isloading = false;
 
   // Converts Firebase registration errors into understandable messages
@@ -56,7 +48,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  // Registration create button and validates form
+  // Validates the form before creating the Firebase account.
   Future<void> createAccount() async {
     final bool isValid = formKey.currentState!.validate();
     if (!isValid) {
@@ -74,7 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final UserCredential credential = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(email: email, password: password);
-      // Stores user's name in their Firebase Authentication profile
+      // Saves the user's display name in Firebase Authentication.
       await credential.user?.updateDisplayName(fullName);
       if (!mounted) return;
 
@@ -84,7 +76,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         (route) => false,
       );
     }
-    // Creates the Firebase account and saves the user's display name
     on FirebaseAuthException catch (error) {
       // Displays an authentication error returned by Firebase
       if (!mounted) return;
@@ -92,7 +83,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SnackBar(content: Text(registrationErrorMessage(error.code))),
       );
     }
-    // Restores button whether registration succeeds or fails
+    // Restores the button after the registration request finishes.
     finally {
       if (mounted) {
         setState(() {
@@ -123,13 +114,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                //Center subtitle
                 Text(
                   'Begin Your Vedic Journey Today',
                   textAlign: TextAlign.center,
                 ),
 
-                // Collects user's display name
                 SizedBox(height: 24),
                 TextFormField(
                   controller: fullNameController,
@@ -149,7 +138,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   },
                 ),
 
-                // Collects Registration Email
                 SizedBox(height: 16),
                 TextFormField(
                   controller: emailController,
@@ -174,7 +162,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   },
                 ),
 
-                // Collects password data from user
                 SizedBox(height: 16),
                 TextFormField(
                   controller: passwordController,
@@ -215,7 +202,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   },
                 ),
 
-                // Ensures user entered same password twice
                 SizedBox(height: 16),
                 TextFormField(
                   controller: confirmPasswordController,
@@ -242,7 +228,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           : 'Hide password',
                     ),
                   ),
-                  // Validate if passwords match
                   validator: (String? value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please confirm your password';
@@ -255,7 +240,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   },
                 ),
 
-                // Confirm password button
                 SizedBox(height: 24),
                 FilledButton(
                   onPressed: isloading
@@ -270,7 +254,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       : const Text('Create Account'),
                 ),
 
-                // Sign in button/ Already have an account
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -292,7 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  // Releases all text controllers when this screen is removed
+  // Releases the form's text controllers.
   @override
   void dispose() {
     fullNameController.dispose();

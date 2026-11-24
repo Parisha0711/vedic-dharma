@@ -33,6 +33,7 @@ if not torch.cuda.is_available():
         "CUDA GPU is required for the Qwen inference service."
     )
 
+# Loads packaged weights without downloading the model at startup.
 tokenizer = AutoTokenizer.from_pretrained(
     MODEL_PATH,
     local_files_only=True,
@@ -117,6 +118,7 @@ def generate(request: GenerateRequest):
             for key, value in inputs.items()
         }
 
+        # Runs one generation at a time on the shared GPU model.
         with generation_lock:
             with torch.inference_mode():
                 output = model.generate(

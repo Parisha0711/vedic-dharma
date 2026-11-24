@@ -189,8 +189,7 @@ class BhajanDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Loads all uploaded recordings for this bhajan.
-              // This is better than using bhajan.audioUrl because one bhajan can have many recordings later.
+              // Loads the recordings linked to this bhajan.
               StreamBuilder<List<AudioRecording>>(
                 stream: AudioRecordingService.watchRecordingsForContent(
                   contentType: 'bhajan',

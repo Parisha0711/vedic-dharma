@@ -36,24 +36,14 @@ OUTPUT_DIR.mkdir(
 RNG = random.Random(42)
 
 
-# ---------------------------------------------------------
-# DATASET LIMITS
-# ---------------------------------------------------------
 
-# We deliberately do not dump the entire OpenAssistant
-# dataset into VedaBot.
-#
-# These datasets are used to teach conversational behaviour,
-# NOT Vedic facts.
+# Uses limited conversation data for dialogue style, not as a source of Vedic facts.
 MAX_OASST_EN = 15000
 MAX_OASST_FR = 5000
 
 MAX_DAILYDIALOG = 20000
 
 
-# ---------------------------------------------------------
-# GENERAL HELPERS
-# ---------------------------------------------------------
 
 def clean_text(value):
     if value is None:
@@ -154,9 +144,6 @@ def read_jsonl(path):
     return rows
 
 
-# ---------------------------------------------------------
-# NORMALISED RECORD
-# ---------------------------------------------------------
 
 def make_record(
     source,
@@ -244,9 +231,6 @@ def make_record(
     }
 
 
-# ---------------------------------------------------------
-# DAILYDIALOG
-# ---------------------------------------------------------
 
 QUOTED_STRING_RE = re.compile(
     r"""
@@ -466,9 +450,6 @@ def load_dailydialog():
     )
 
 
-# ---------------------------------------------------------
-# OPENASSISTANT
-# ---------------------------------------------------------
 
 def read_oasst_csv(path):
     if not path.exists():
@@ -848,9 +829,6 @@ def load_openassistant():
     return all_records
 
 
-# ---------------------------------------------------------
-# JFLEG
-# ---------------------------------------------------------
 
 def load_jfleg():
     root = (
@@ -859,10 +837,7 @@ def load_jfleg():
     )
 
     split_files = {
-        # JFLEG does not give us a normal training
-        # split here. We use validation as our
-        # training source and keep official test
-        # held out.
+        # Uses JFLEG validation data for training while keeping the official test split held out.
         "train":
             root
             / "jfleg_validation.jsonl",
@@ -967,9 +942,6 @@ def load_jfleg():
     return records
 
 
-# ---------------------------------------------------------
-# VEDABOT GROUND-TRUTH QA
-# ---------------------------------------------------------
 
 def extract_qa_pairs(
     row,
@@ -1118,9 +1090,6 @@ def load_vedic_qa():
     return records
 
 
-# ---------------------------------------------------------
-# DEDUPLICATION
-# ---------------------------------------------------------
 
 def deduplicate(
     rows,
@@ -1153,9 +1122,6 @@ def deduplicate(
     return output
 
 
-# ---------------------------------------------------------
-# MANIFEST
-# ---------------------------------------------------------
 
 def build_manifest(
     style_rows,
@@ -1252,9 +1218,6 @@ def build_manifest(
     return manifest
 
 
-# ---------------------------------------------------------
-# MAIN
-# ---------------------------------------------------------
 
 def main():
     print(
@@ -1353,9 +1316,6 @@ def main():
         )
     )
 
-    # ---------------------------------------------
-    # WRITE MASTER FILES
-    # ---------------------------------------------
 
     write_jsonl(
         OUTPUT_DIR
@@ -1375,9 +1335,6 @@ def main():
         normalization_rows,
     )
 
-    # ---------------------------------------------
-    # WRITE SPLITS
-    # ---------------------------------------------
 
     for split in [
         "train",
@@ -1452,9 +1409,6 @@ def main():
             indent=2,
         )
 
-    # ---------------------------------------------
-    # OUTPUT
-    # ---------------------------------------------
 
     print()
 

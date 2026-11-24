@@ -1,9 +1,6 @@
-// A model is a Dart class that describes one type of data in our app.
-// This Mantra model represents one mantra saved in Firebase Firestore.
-// Immutable means we create a Mantra object once, then do not change its fields.
+// Represents one mantra stored in Firestore.
 class Mantra {
-  // Firestore gives every document its own id.
-  // We keep that id separately so the app can find, update, or bookmark this mantra later.
+  // Keeps the document ID separate from its stored fields.
   final String id;
 
   // Main text shown in the app.
@@ -28,9 +25,7 @@ class Mantra {
   final List<String> tags;
   final bool isFeatured;
 
-  // Uses the stored title when there is one. Some source books do not name
-  // every verse, so lists need a readable fallback without inventing data in
-  // Firestore. The detail page can still choose to hide this fallback.
+  // Displays untitled verses without adding a title to Firestore.
   String get displayTitle {
     final String storedTitle = title.trim();
 
@@ -58,8 +53,6 @@ class Mantra {
     return 'Untitled mantra';
   }
 
-  // Constructor: this is how we create a Mantra object in Dart.
-  // required means the value must be provided whenever we create a Mantra.
   const Mantra({
     required this.id,
     required this.title,
@@ -77,9 +70,7 @@ class Mantra {
     required this.isFeatured,
   });
 
-  // Firestore gives data as a Map, which is like a dictionary:
-  // key = field name, value = field data.
-  // fromMap changes that raw Firebase Map into a proper Mantra object.
+  // Creates a mantra from Firestore document data.
   factory Mantra.fromMap(String id, Map<String, dynamic> data) {
     return Mantra(
       id: id,
@@ -99,9 +90,7 @@ class Mantra {
     );
   }
 
-  // toMap does the opposite of fromMap.
-  // It changes our Mantra object back into a Map so Firebase can store it.
-  // We do not save id here because Firestore stores the document id separately.
+  // Leaves the ID out because Firestore stores it separately.
   Map<String, dynamic> toMap() {
     return {
       'title': title,

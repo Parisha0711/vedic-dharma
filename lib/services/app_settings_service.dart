@@ -5,8 +5,7 @@ enum AppLanguagePreference { english, hindi, roman }
 
 enum InstructionAudioLanguage { english, hindi }
 
-// Saves simple app preferences on the user's device.
-// This is good for settings like theme because it works offline.
+// Saves app preferences locally so they remain available offline.
 class AppSettingsService {
   AppSettingsService._();
 

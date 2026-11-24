@@ -128,9 +128,7 @@ def detect_language(text):
     )
 
 
-    # -----------------------------------------------------
     # Mauritius Creole phrase detection
-    # -----------------------------------------------------
 
     creole_phrases = (
         "ki to",
@@ -171,9 +169,7 @@ def detect_language(text):
         return "mfe"
 
 
-    # -----------------------------------------------------
     # French phrase detection
-    # -----------------------------------------------------
 
     french_phrases = (
         "que peux tu faire",

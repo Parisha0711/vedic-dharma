@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
-  // Card helper build
   Widget buildPrivacyCard({required String title, required String content}) {
     return Card(
       child: ListTile(title: Text(title), subtitle: Text(content)),

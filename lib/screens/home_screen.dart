@@ -14,7 +14,7 @@ import 'package:vedic_dharma/screens/mantra_detail_screen.dart';
 import 'package:vedic_dharma/screens/vedic_library_screen.dart';
 import 'package:vedic_dharma/services/audio_player_service.dart';
 
-// Builds dashboard content and will later manage audio and loading state
+// Displays featured content and shortcuts on the home screen.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -22,7 +22,6 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-// Stores changing Home state, such as selected navigation tab
 class _HomeScreenState extends State<HomeScreen> {
   // Builds one equal-width Quick Access button.
   // Different icons and labels can reuse the same layout.
@@ -57,9 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Builds Daily Mantra card.
-  // Dark mode keeps the rich orange gradient.
-  // Light mode uses a softer premium cream-gold card so it does not look harsh.
+  // Builds the Daily Mantra card for the current theme.
   Widget buildDailyMantraCard(Mantra mantra) {
     final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
@@ -190,7 +187,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Builds complete Home Interface.
   @override
   Widget build(BuildContext context) {
     // Reads signed-in user's name with a safe fallback
@@ -248,23 +244,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              // This widget expects a live stream that gives a list of Mantra objects
+              // Watches featured mantras from Firestore.
               StreamBuilder<List<Mantra>>(
-                // What are we listening to
                 stream: MantraService.watchFeaturedMantras(),
-                // UI look depending on what Firebase provides
                 builder: (context, snapshot) {
-                  // Firebase not answered yet
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  // Firebase tried but something went wrong
                   if (snapshot.hasError) {
                     return const Text('Unable to load daily mantra');
                   }
 
                   final List<Mantra> mantras = snapshot.data ?? [];
-                  // Firebase gices data, use it; if not, use empty list
                   if (mantras.isEmpty) {
                     return const Card(
                       elevation: 0,
@@ -277,7 +268,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   }
 
-                  // Takes first featured mantra from list
                   final Mantra featuredMantra = mantras.first;
 
                   return buildDailyMantraCard(featuredMantra);
@@ -349,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                // Will display the user's latest lesson and saved progress
+                // Opens the Vedic library from the learning shortcut.
                 children: [
                   Text('CONTINUE LEARNING', style: AppTextStyles.sectionTitle),
                   TextButton(

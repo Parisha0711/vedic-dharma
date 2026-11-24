@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 // Reads the signed-in user's role from Firestore.
-// Example: users/{uid}/role = "admin"
+// Uses the role field in the user document.
 class UserRoleService {
   UserRoleService._();
 

@@ -272,6 +272,8 @@ Existing Flutter tests cover:
 - Local preference persistence and reset behaviour.
 - Prayer-set ordering, timing and selected item-resolution cases.
 - Untitled mantra display titles.
+- Audio recording selection, local/remote fallbacks and overlapping-request guards using fakes.
+- Calendar reminder save/schedule outcomes, permission handling, expiry and notification cancellation using fakes and mocked channels.
 - The bundled PDF's expected page count and searchable text.
 
 `test/widget_test.dart` contains a minimal string assertion; it does not verify application startup.
@@ -299,6 +301,9 @@ No new test results are claimed here. The existing Flutter tests do not establis
 - Cloud features depend on connectivity, credentials and permissions.
 - Model loading and inference can require substantial memory and startup time.
 - Platform support and accessibility need broader verification.
+- The VedaBot screen still needs a layout correction for short landscape viewports with large text.
+- Calendar scheduling confirms platform acceptance, not delivery; operating-system timing can vary. Scheduling outcomes are not persisted as per-device notification status.
+- Restart-stable notification IDs and reconciliation of saved reminders with pending device notifications remain separate improvements.
 - Android release configuration currently uses debug signing.
 - Reproducing the deployed backend requires further verification of the authoritative runtime source and dependencies.
 - Documents, recordings, datasets and model artefacts need appropriate redistribution permission.

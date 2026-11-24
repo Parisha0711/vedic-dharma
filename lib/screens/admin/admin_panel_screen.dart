@@ -10,7 +10,6 @@ import 'package:vedic_dharma/screens/admin/manage_resources_screen.dart';
 class AdminPanelScreen extends StatelessWidget {
   const AdminPanelScreen({super.key});
 
-  // Build admin tile helper
   Widget buildAdminTile({
     required BuildContext context,
     required IconData icon,

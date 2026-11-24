@@ -16,10 +16,8 @@ OUTPUT_DIR = VEDABOT_ROOT / "data" / "processed"
 OUTPUT_PATH = OUTPUT_DIR / "vedic_scripture_corpus_preview.jsonl"
 
 
-# ---------------------------------------------------------------------------
 # Sources that are NOT allowed into this preview.
 # Rigveda stays blocked until the clean replacement is verified.
-# ---------------------------------------------------------------------------
 
 BLOCKED_STATUSES = {
     "pending_clean_source",

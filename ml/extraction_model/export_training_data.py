@@ -11,8 +11,7 @@ OUTPUT_FILE = OUTPUT_DIR / "training_examples.jsonl"
 
 
 def initialise_firebase():
-    # Uses GOOGLE_APPLICATION_CREDENTIALS if you set it.
-    # That file must be your Firebase service account JSON.
+    # Uses Application Default Credentials, including GOOGLE_APPLICATION_CREDENTIALS.
     if not firebase_admin._apps:
         firebase_admin.initialize_app(
             credential=credentials.ApplicationDefault(),

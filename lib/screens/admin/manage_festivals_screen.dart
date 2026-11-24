@@ -39,7 +39,7 @@ class ManageFestivalsScreen extends StatelessWidget {
     return '${date.day}/${date.month}/${date.year}';
   }
 
-  // Creates a safe Firestore id from title and date.
+  // Builds the festival ID from its title and date.
   String createFestivalId(String title, DateTime date) {
     final String cleanTitle = title
         .toLowerCase()

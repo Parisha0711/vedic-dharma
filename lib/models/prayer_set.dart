@@ -1,6 +1,4 @@
-// A model is a Dart class that describes one type of data in our app.
-// This Prayer set model represents prayer sets saved in Firebase Firestore.
-// Immutable means we create a PrayerSet object once, then do not change its fields.class PrayerSet {
+// Represents prayer sets and their ordered items stored in Firestore.
 
 // Represents one step inside a prayer set.
 // A step can be a mantra, a bhajan, or a plain instruction.
@@ -40,12 +38,10 @@ class PrayerSet {
   final List<PrayerSetItem> items;
   final bool isFeatured;
 
-  // The pause after a recording finishes before Auto Guided Mode starts the
-  // next recorded step. An administrator chooses this rhythm per prayer set.
+  // Sets the pause between recordings in Auto Guided Mode.
   final int transitionDelaySeconds;
 
-  // The reading time used when a prayer step has no recording. This keeps
-  // Auto Guided Mode useful while audio is still being collected.
+  // Gives text-only steps reading time before Auto Guided Mode advances.
   final int textStepDurationSeconds;
 
   const PrayerSet({

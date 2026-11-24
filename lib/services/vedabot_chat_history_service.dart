@@ -12,6 +12,7 @@ class VedaBotChatHistoryService {
     return File('${directory.path}/$_fileName');
   }
 
+  // Loads device-local chats and treats unreadable history as empty.
   static Future<List<Map<String, dynamic>>> loadChats() async {
     try {
       final File file = await _file();

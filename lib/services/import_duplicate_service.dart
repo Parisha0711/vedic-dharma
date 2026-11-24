@@ -1,8 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:vedic_dharma/models/import_candidate.dart';
 
-// Checks Firebase before saving imported content.
-// This prevents admin from accidentally adding the same item twice.
+// Finds possible duplicate records in Firestore before an import is saved.
 class ImportDuplicateService {
   ImportDuplicateService._();
 

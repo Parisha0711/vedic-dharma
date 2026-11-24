@@ -25,9 +25,6 @@ OUTPUT_DIR.mkdir(
 )
 
 
-# ---------------------------------------------------------
-# KNOWN CONTAMINATION
-# ---------------------------------------------------------
 
 BLOCKED_SOURCE_IDS = {
     "assignment1feedbackdraft",
@@ -35,19 +32,7 @@ BLOCKED_SOURCE_IDS = {
 }
 
 
-# ---------------------------------------------------------
-# SUBJECT-LEVEL SPLIT
-#
-# We keep every subtype belonging to the same subject
-# entirely inside one split.
-#
-# This prevents:
-#
-# Gayatri meaning -> train
-# Gayatri original -> validation
-#
-# which would leak the same subject across evaluation.
-# ---------------------------------------------------------
+# Keeps all variants of a subject in one split to avoid evaluation leakage.
 
 VALIDATION_SOURCE_IDS = {
     "marjan-mantra",
@@ -71,9 +56,6 @@ TEST_ABSTENTIONS = {
 }
 
 
-# ---------------------------------------------------------
-# HELPERS
-# ---------------------------------------------------------
 
 def read_jsonl(path):
     rows = []
@@ -130,9 +112,6 @@ def source_id_of(row):
     )
 
 
-# ---------------------------------------------------------
-# LOAD ALL PREVIOUS SPLITS
-# ---------------------------------------------------------
 
 def load_all():
     rows = []
@@ -163,9 +142,6 @@ def load_all():
     return rows
 
 
-# ---------------------------------------------------------
-# CLEAN
-# ---------------------------------------------------------
 
 def remove_contamination(
     rows,
@@ -220,9 +196,6 @@ def remove_contamination(
     )
 
 
-# ---------------------------------------------------------
-# NEW SPLIT
-# ---------------------------------------------------------
 
 def choose_split(row):
     source_id = (
@@ -294,9 +267,6 @@ def repartition(rows):
     return splits
 
 
-# ---------------------------------------------------------
-# VALIDATION
-# ---------------------------------------------------------
 
 def validate_no_subject_leakage(
     splits,
@@ -347,9 +317,6 @@ def validate_no_subject_leakage(
     return memberships
 
 
-# ---------------------------------------------------------
-# MANIFEST
-# ---------------------------------------------------------
 
 def create_manifest(
     clean_rows,
@@ -427,9 +394,6 @@ def create_manifest(
     }
 
 
-# ---------------------------------------------------------
-# DISPLAY
-# ---------------------------------------------------------
 
 def print_split(
     name,
@@ -464,9 +428,6 @@ def print_split(
         )
 
 
-# ---------------------------------------------------------
-# MAIN
-# ---------------------------------------------------------
 
 def main():
     print(

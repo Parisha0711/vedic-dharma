@@ -68,8 +68,7 @@ STOPWORDS = {
     "you",
     "your",
 
-    # Generic action words should not count
-    # as evidence of topical grounding.
+    # Excludes generic action words when checking topical support.
     "use",
     "uses",
     "used",

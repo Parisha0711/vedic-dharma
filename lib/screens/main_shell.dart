@@ -18,7 +18,6 @@ class _MainShellState extends State<MainShell> {
   // Tracks which main section is currently visible.
   int selectedIndex = 0;
 
-  //Stores the four main navigation destinations
   final List<Widget> pages = const [
     HomeScreen(),
     LearnScreen(),
@@ -31,7 +30,7 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       // Preserves each tab's state while displaying only selected tab.
       body: IndexedStack(index: selectedIndex, children: pages),
-      // Provides persistent iOS-style navigation between main sections
+      // Keeps navigation available across the main sections.
       bottomNavigationBar: CupertinoTabBar(
         currentIndex: selectedIndex,
         onTap: (int newIndex) {

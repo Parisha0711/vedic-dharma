@@ -46,15 +46,12 @@ TASK_SERVICE_ACCOUNT = os.getenv("TASK_SERVICE_ACCOUNT", "")
 PDF_WORKER_PAGE_BATCH = max(1, int(os.getenv("PDF_WORKER_PAGE_BATCH", "4")))
 MAX_PASTED_TEXT_BYTES = 800_000
 
-# A prayer-book entry often begins with a visible number, for example
-# "1. आचमन मन्त्र – Āchaman mantra:".  We split on this before language
-# classification so one mantra's text cannot be merged into the next one.
+# Keeps neighbouring prayers separate before language classification.
 NUMBERED_ENTRY_START = re.compile(
     r"(?m)^\s*(?P<number>[0-9०-९]{1,3})\s*[.)।]\s*(?P<title>\S.*?)\s*$",
 )
 
-# Notes in brackets are common in printed prayer books.  The first unlabelled
-# note below a title is a practice instruction; later notes are explanations.
+# Treats the first unlabelled bracketed note as an instruction and later notes as explanations.
 BRACKETED_NOTE = re.compile(r"^\s*[\[(]\s*(?P<note>.+?)\s*[\])]\s*$")
 EXPLANATION_NOTE = re.compile(
     r"(?ix)^\s*(?:"
@@ -63,8 +60,7 @@ EXPLANATION_NOTE = re.compile(
     r")(?:\s+(?:of|for|in)\s+[^:\-–—]+)?\s*[:\-–—]\s*(?P<value>.*)$",
 )
 
-# A citation attached to a transliteration belongs in source, not in the text
-# that a learner reads or listens to.
+# Stores trailing citations as sources instead of transliteration text.
 VEDIC_SOURCE_SUFFIX = re.compile(
     r"(?ix)\s*(?:(?:source|reference)\s*[:\-–—]?\s*|[-–—]\s*)?"
     r"(?P<source>(?:rigveda|ṛgveda|rgveda|yajurveda|yajur\s+veda|"
@@ -73,9 +69,7 @@ VEDIC_SOURCE_SUFFIX = re.compile(
     r"(?:\s+\d+(?:[.:]\d+){0,4})?)\.?\s*$",
 )
 
-# Printed books also contain unnumbered headings such as "Shanti Path" and
-# a closing line such as "Iti Sandhyopasanavidhih" between prayer entries.
-# They are document structure, not mantra content, translations, or notes.
+# Treats prayer headings and closing markers as document structure.
 RITUAL_CLOSING_MARKER = re.compile(
     r"(?ix)^\s*[（(]?\s*(?:इति|iti)\b.*\s*[)）]?\s*$",
 )
@@ -114,8 +108,7 @@ class ImportSection:
     text: str
     group_draft: dict[str, Any] | None = None
 
-# Some printed sources are not one of the four Vedas.  They must still be
-# retained exactly as printed, rather than being misclassified as Roman text.
+# Preserves named sources outside the four Vedas instead of treating them as transliteration.
 OTHER_SOURCE_NAME = re.compile(
     r"(?ix)(?:shat(?:a)?path(?:a)?\s+brahman[a]?|"
     r"sat(?:a)?path(?:a)?\s+brahman[a]?|"
@@ -550,8 +543,7 @@ def is_usable_digital_pdf_text(text: str) -> bool:
     if len(compact) < 80:
         return False
 
-    # Null characters and replacement characters are strong signs that a PDF
-    # font cannot be decoded safely by the embedded-text extractor.
+    # Rejects embedded PDF text containing signs of font-decoding errors.
     if "\x00" in text or "\ufffd" in text:
         return False
 
@@ -568,8 +560,7 @@ def is_usable_digital_pdf_text(text: str) -> bool:
     short_line_ratio = short_lines / len(lines)
     line_density = len(lines) / max(len(compact), 1)
 
-    # Normal verses can have short lines, but a page made mostly of one- or
-    # two-character lines is a broken font extraction and needs OCR.
+    # Rejects mostly single-character lines so the page can fall back to OCR.
     return not (short_line_ratio >= 0.45 and line_density >= 0.08)
 
 
@@ -739,11 +730,7 @@ def _generic_chunks(cleaned: str) -> list[str]:
 
 
 
-# VD_IMPORT_STRUCTURED_ADMIN_V2
-# Deterministic parsing for admin-prepared import files.
-#
-# This path runs BEFORE the probabilistic prayer-book/model path.
-# Explicit labels must never be reinterpreted as content.
+# Parses explicit admin labels before attempting probabilistic content classification.
 
 _STRUCTURED_LABEL_ALIASES = {
     "TITLE": "title",
@@ -1332,9 +1319,7 @@ def extract_structured_candidate_fields(
 
     source = explicit_source
 
-    # A structured BOOK SOURCE / SOURCE label is authoritative metadata.
-    # Keep it on the saved record even when semantic source verification is
-    # represented separately through sourceEvidence.
+    # Preserves an explicit source label separately from semantic source evidence.
     if not source:
         source = str(
             source_evidence.get(
@@ -1696,9 +1681,7 @@ def analyse_languages(text: str) -> dict[str, Any]:
 
             continue
 
-        # Preserve text even when confidence is low.  The candidate remains
-        # flagged for admin review, but blank fields are worse than visible
-        # text that a reviewer can correct.
+        # Keeps low-confidence text visible so an administrator can review and correct it.
         if profile["label"] in buckets:
             buckets[profile["label"]].append(line)
 
@@ -2009,10 +1992,7 @@ def extract_fields(
         or join_lines(buckets["sanskrit_devanagari"])
     )
 
-    # The language profile can reasonably confuse Roman Sanskrit and Roman
-    # Hindi.  Inside a mantra candidate, both are still safer in the editable
-    # Roman field than silently dropping the line; the candidate stays marked
-    # for review.
+    # Keeps uncertain Roman-script text editable and flags the candidate for review.
     roman_bucket_lines = list(buckets["roman_sanskrit"])
 
     if content_type == "mantra":
@@ -2038,8 +2018,7 @@ def extract_fields(
         or join_lines(fallback_explanation)
     )
 
-    # An explicit citation in the book wins.  A source-retrieval result is
-    # used only when its evidence is strong.  A file name is never a source.
+    # Prefers printed citations, using retrieved sources only when evidence is strong.
     source = entry_metadata["source"] or (
         source_evidence["suggestedSource"]
         if source_evidence["confirmed"]
@@ -2053,9 +2032,7 @@ def extract_fields(
         ],
     )
 
-    # Do not invent a title for an unheaded mantra. Its source text is enough
-    # for the admin reviewer and the Flutter app has a display-only fallback
-    # for library rows. Other content types still need a named container.
+    # Leaves unheaded mantras untitled; other content types still require a title.
     fallback_title = ""
 
     if content_type != "mantra":
@@ -2994,15 +2971,13 @@ def process_import(
         raise HTTPException(status_code=400, detail="Unknown import worker task")
 
     except HTTPException as error:
-        # Invalid files do not improve with a retry. Show the admin the real
-        # reason instead of leaving the job in an endless queued state.
+        # Records invalid-file errors without asking Cloud Tasks to retry them.
         if error.status_code < 500:
             mark_job_failed(job_reference, str(error.detail))
             return {"status": "failed", "error": str(error.detail)}
         raise
     except Exception as error:
-        # A 500 response tells Cloud Tasks to retry transient storage, OCR, or
-        # networking failures. The visible job remains resumable in Firestore.
+        # Records transient failures and returns an error so Cloud Tasks can retry.
         job_reference.set(
             {
                 "status": "retrying",

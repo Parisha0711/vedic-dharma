@@ -23,8 +23,7 @@ final ValueNotifier<bool> guidedAutoplayPreference = ValueNotifier<bool>(false);
 final ValueNotifier<InstructionAudioLanguage> instructionAudioLanguage =
     ValueNotifier<InstructionAudioLanguage>(InstructionAudioLanguage.english);
 
-// Application entry point.
-// Firebase, Google sign-in, notifications, and saved settings load before UI starts.
+// Loads app services and saved preferences before displaying the interface.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 

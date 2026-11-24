@@ -26,9 +26,6 @@ from sklearn.metrics.pairwise import (
 )
 
 
-# =========================================================
-# PATHS
-# =========================================================
 
 ROOT = Path(__file__).parent
 
@@ -72,9 +69,6 @@ OUTPUT_DIR.mkdir(
 )
 
 
-# =========================================================
-# SETTINGS
-# =========================================================
 
 SEED = 91
 
@@ -117,9 +111,6 @@ class RankerConfig:
 CFG = RankerConfig()
 
 
-# =========================================================
-# HELPERS
-# =========================================================
 
 def clean_text(value):
     return " ".join(
@@ -188,9 +179,6 @@ def choose_device():
     )
 
 
-# =========================================================
-# CANDIDATE POOL
-# =========================================================
 
 def build_candidate_pool(
     split,
@@ -308,9 +296,6 @@ def build_candidate_pool(
     )
 
 
-# =========================================================
-# HARD-NEGATIVE MINING
-# =========================================================
 
 class HardNegativeMiner:
     def __init__(
@@ -425,9 +410,6 @@ class HardNegativeMiner:
         return results
 
 
-# =========================================================
-# GROUP CREATION
-# =========================================================
 
 def build_groups(
     split,
@@ -597,9 +579,7 @@ def build_groups(
                 *negatives,
             ]
 
-            # Positive is always index 0 during
-            # dataset creation. Dataset will shuffle
-            # candidate order later.
+            # Creates the positive candidate first; the dataset shuffles candidate order later.
             groups.append({
                 "question":
                     question,
@@ -646,9 +626,6 @@ def build_groups(
     return groups
 
 
-# =========================================================
-# DATASET
-# =========================================================
 
 class RankingDataset(
     Dataset
@@ -795,9 +772,6 @@ class RankingDataset(
         }
 
 
-# =========================================================
-# COLLATION
-# =========================================================
 
 def make_collate_fn(
     pad_id,
@@ -916,9 +890,6 @@ def make_collate_fn(
     return collate
 
 
-# =========================================================
-# MODEL
-# =========================================================
 
 class EvidenceRanker(
     nn.Module
@@ -1036,8 +1007,7 @@ class EvidenceRanker(
         self,
         input_ids,
     ):
-        # input_ids:
-        # [batch, candidates, sequence]
+        # Input shape: [batch, candidates, sequence].
 
         batch_size = (
             input_ids.size(0)
@@ -1146,9 +1116,6 @@ class EvidenceRanker(
         )
 
 
-# =========================================================
-# METRICS
-# =========================================================
 
 def ranking_metrics(
     scores,
@@ -1216,9 +1183,6 @@ def ranking_metrics(
     )
 
 
-# =========================================================
-# TRAIN / EVALUATE
-# =========================================================
 
 def run_epoch(
     model,
@@ -1379,9 +1343,6 @@ def run_epoch(
     }
 
 
-# =========================================================
-# VALIDATION EXAMPLES
-# =========================================================
 
 @torch.no_grad()
 def show_examples(
@@ -1532,9 +1493,6 @@ def show_examples(
         )
 
 
-# =========================================================
-# SAVE
-# =========================================================
 
 def save_model(
     model,
@@ -1572,9 +1530,6 @@ def save_model(
     return path
 
 
-# =========================================================
-# MAIN
-# =========================================================
 
 def main():
     if not (

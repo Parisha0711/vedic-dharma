@@ -294,10 +294,7 @@ class EvidenceSelectionGuardrail:
 
         window = enriched[:5]
 
-        # If the question contains explicit
-        # semantic aspects such as importance
-        # or benefits, prioritize candidates
-        # that actually address those aspects.
+        # Prefers passages that address the aspects asked about in the question.
         if active_aspects:
 
             window = sorted(
@@ -312,11 +309,7 @@ class EvidenceSelectionGuardrail:
                         0.0,
                     ),
 
-                    # When two passages address the
-                    # same semantic aspect equally,
-                    # defer to the frozen neural
-                    # evidence ranker before lexical
-                    # retrieval score.
+                    # Uses neural ranking to break ties before comparing lexical retrieval scores.
                     float(
                         item.get(
                             "neural_rank_score",

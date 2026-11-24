@@ -8,11 +8,10 @@ import 'package:vedic_dharma/services/offline_download_service.dart';
 import 'package:vedic_dharma/models/audio_recording.dart';
 import 'package:vedic_dharma/services/audio_recording_service.dart';
 
-// Screen only receives one mantra and displays it
+// Displays a mantra and its related recordings.
 class MantraDetailScreen extends StatelessWidget {
   const MantraDetailScreen({
     super.key,
-    // The detail screen needs on Mantra object so it knows what content to display
     required this.mantra,
   });
 
@@ -53,7 +52,6 @@ class MantraDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Section header with an icon helps users scan the page quickly
             Row(
               children: [
                 Icon(icon, color: color),
@@ -99,7 +97,6 @@ class MantraDetailScreen extends StatelessWidget {
     );
   }
 
-  // Each content uses the same helper so that the page stays consistent
   @override
   Widget build(BuildContext context) {
     final String storedTitle = mantra.title.trim();
@@ -247,7 +244,6 @@ class MantraDetailScreen extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        // Allows long mantra content to scroll instead of overflowing the screen
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(

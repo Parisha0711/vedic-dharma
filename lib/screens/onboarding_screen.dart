@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:vedic_dharma/theme/app_colors.dart';
 import 'package:vedic_dharma/screens/login_screen.dart';
 
-// StatefulWidget used because the selected onboarding page will change
+// Introduces the app before opening the sign-in screen.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -10,9 +10,7 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-// Stores changing data and builds the onboarding interface
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  // Tracks which onboarding page is currently visible
   int currentPage = 0;
   final PageController pageController = PageController();
 
@@ -21,7 +19,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       body: PageView(
         controller: pageController,
-        // Rebuilds button label and final-page behavior
+        // Updates the controls when the onboarding page changes.
         onPageChanged: (int newPage) {
           setState(() {
             currentPage = newPage;

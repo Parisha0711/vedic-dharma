@@ -9,12 +9,10 @@ class VedaBotService {
     defaultValue: 'https://vedic-dharma-vedabot-7xzx6xd2ia-ue.a.run.app',
   );
 
-  // Keeps the Python VedaBot conversation memory alive
-  // while the Flutter app is running.
+  // Identifies the backend session used for follow-up questions.
   static String? _sessionId;
 
-  /// Sends one message to the VedaBot backend and keeps
-  /// all useful response metadata for the chat interface.
+  /// Sends a question to VedaBot and keeps its response metadata.
   static Future<VedaBotResponse> sendMessage(String question) async {
     final String cleanQuestion = question.trim();
 
@@ -96,10 +94,7 @@ class VedaBotService {
     }
   }
 
-  /// Backwards-compatible helper.
-  ///
-  /// Existing code that expects only a String answer can
-  /// continue using this while newer screens use sendMessage().
+  /// Returns only the answer for callers that do not need response metadata.
   static Future<String> answerQuestion(String question) async {
     final VedaBotResponse response = await sendMessage(question);
     return response.answer;
@@ -190,10 +185,7 @@ class VedaBotService {
   static String? get sessionId => _sessionId;
 }
 
-/// Complete response returned by the custom VedaBot backend.
-///
-/// The UI can use this metadata to display things such as
-/// verified-source labels without exposing internal model scores.
+/// Stores VedaBot's answer and the metadata used by the chat interface.
 class VedaBotResponse {
   final String answer;
 

@@ -50,8 +50,7 @@ class ImportJobCandidate {
   // Summary returned by the language-profile model.
   final Map<String, dynamic>? languageProfile;
 
-  // Present only when the server recognised a titled numbered prayer group.
-  // The actual records are still normal Mantras; this metadata links them.
+  // Links imported mantras when the server recognises a numbered prayer group.
   final Map<String, dynamic>? groupDraft;
   final String? savedDocumentId;
   final String? correctedType;
@@ -305,9 +304,7 @@ class ImportModelService {
       throw Exception('Choose a valid content type before saving');
     }
 
-    // A group is a sequence of existing Mantra ids, not a second copy of their
-    // text. Import individual mantras first, then build the group using the
-    // visible-name picker in Manage Mantras.
+    // Groups link existing mantra IDs instead of copying their text.
     if (correctedType == 'mantragroup') {
       throw Exception(
         'Save the individual mantras first, then create the group in Manage Mantras > Groups',
@@ -317,9 +314,7 @@ class ImportModelService {
     final Map<String, dynamic> fields = _normaliseFields(editedFields);
     final String title = fields['title']?.toString().trim() ?? '';
 
-    // Prayer books sometimes contain an unheaded verse. A title is required
-    // for containers such as groups and prayer sets, but a Mantra may be saved
-    // with an empty title and shown from its verse text in library lists.
+    // Allows untitled mantras while keeping titles required for groups and prayer sets.
     if (title.isEmpty && correctedType != 'mantra') {
       throw Exception('Every saved item except a mantra needs a title');
     }
@@ -371,8 +366,7 @@ class ImportModelService {
 
       targetReference = targetCollection.doc(documentId);
     } else if (candidate.hasDuplicate) {
-      // A possible duplicate must never overwrite the matching record merely
-      // because both records would otherwise receive the same generated slug.
+      // Keeps a generated ID collision from overwriting an existing record.
       targetReference = targetCollection.doc();
     } else {
       targetReference = targetCollection.doc(candidate.suggestedDocumentId);
@@ -405,8 +399,7 @@ class ImportModelService {
     await batch.commit();
   }
 
-  // Creates one group only after every linked row has been reviewed and saved
-  // as a normal Mantra. The group stores their ids in the printed order.
+  // Creates the ordered group after all linked mantras have been reviewed and saved.
   static Future<String> createMantraGroupFromReviewedCandidates({
     required String jobId,
     required String groupKey,
@@ -544,8 +537,7 @@ class ImportModelService {
     return token;
   }
 
-  // A matching record may already exist in Firestore, or it may be an earlier
-  // candidate from this same file that has just been reviewed and saved.
+  // Resolves duplicates against existing records and earlier saved import candidates.
   static Future<String?> _resolveDuplicateDocumentId(
     ImportJobCandidate candidate,
   ) async {

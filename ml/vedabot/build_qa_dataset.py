@@ -216,9 +216,7 @@ def create_single_turn_examples(
     description = get_description(record)
     source = get_source(record)
 
-    # -------------------------------------------------
     # General information
-    # -------------------------------------------------
 
     general_answer_parts = [
         title
@@ -260,9 +258,7 @@ def create_single_turn_examples(
             )
         )
 
-    # -------------------------------------------------
     # Meaning
-    # -------------------------------------------------
 
     if meaning:
         meaning_questions = [
@@ -287,9 +283,7 @@ def create_single_turn_examples(
                 )
             )
 
-    # -------------------------------------------------
     # Original / Sanskrit text
-    # -------------------------------------------------
 
     if original:
         original_questions = [
@@ -313,9 +307,7 @@ def create_single_turn_examples(
                 )
             )
 
-    # -------------------------------------------------
     # Transliteration
-    # -------------------------------------------------
 
     if transliteration:
         transliteration_questions = [
@@ -338,9 +330,7 @@ def create_single_turn_examples(
                 )
             )
 
-    # -------------------------------------------------
     # Source
-    # -------------------------------------------------
 
     if source:
         source_questions = [

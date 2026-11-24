@@ -6,7 +6,7 @@ class MantraService {
   static final CollectionReference<Map<String, dynamic>> _mantrasCollection =
       FirebaseFirestore.instance.collection('mantras');
 
-  // Lets Firestore create a safe unique id when a mantra has no written title.
+  // Creates a Firestore document ID for a new mantra.
   static String createMantraId() => _mantrasCollection.doc().id;
 
   // Saves or updates one mantra document in Firestore.
@@ -22,17 +22,13 @@ class MantraService {
   // Streams the mantra list when its Firestore collection changes.
   static Stream<List<Mantra>> watchMantras() {
     return _mantrasCollection.snapshots().map((snapshot) {
-      // All documents Firebase gives us
       return snapshot.docs.map((doc) {
-        // doc.id : Firestore document id
-        // doc.data() : Fields inside document( title, sanskrit text,translations,etc)
-        //Converts Firebase data into our clean Dart mantra object
         return Mantra.fromMap(doc.id, doc.data());
       }).toList();
     });
   }
 
-  // Only the special mantras we want to show on home such as Daily Mantra
+  // Streams featured mantras for the home screen.
   static Stream<List<Mantra>> watchFeaturedMantras() {
     return _mantrasCollection
         .where('isFeatured', isEqualTo: true)

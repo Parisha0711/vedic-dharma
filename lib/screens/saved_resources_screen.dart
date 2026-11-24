@@ -288,7 +288,6 @@ class _SavedResourcesScreenState extends State<SavedResourcesScreen> {
                     : StreamBuilder<List<Map<String, dynamic>>>(
                         stream: BookmarkService.watchBookmarks(),
                         builder: (context, snapshot) {
-                          // Loading state
                           if (snapshot.connectionState ==
                               ConnectionState.waiting) {
                             return const Center(
@@ -296,25 +295,21 @@ class _SavedResourcesScreenState extends State<SavedResourcesScreen> {
                             );
                           }
 
-                          // error state
                           if (snapshot.hasError) {
                             return const Center(
                               child: Text('Unable to load saved resources'),
                             );
                           }
 
-                          // get bookmarks list
                           final List<Map<String, dynamic>> bookmarks =
                               snapshot.data ?? [];
 
-                          // empty state
                           if (bookmarks.isEmpty) {
                             return const Center(
                               child: Text('No saved resources yet'),
                             );
                           }
 
-                          // list view
                           return ListView.separated(
                             itemCount: bookmarks.length,
                             separatorBuilder: (context, index) =>

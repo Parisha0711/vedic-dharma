@@ -8,8 +8,7 @@ import 'package:vedic_dharma/services/bhajan_service.dart';
 import 'package:vedic_dharma/services/mantra_group_service.dart';
 import 'package:vedic_dharma/services/mantra_service.dart';
 
-// One ready-to-display prayer step. Guided Mode and Book Mode both receive
-// these prepared objects, so moving forward never has to fetch Firebase data.
+// Stores a prepared prayer step for Guided Mode and Book Mode.
 class ResolvedPrayerStep {
   const ResolvedPrayerStep({
     required this.item,
@@ -33,8 +32,7 @@ class ResolvedPrayerStep {
   bool get isMantra => item.type == PrayerItemResolver.mantraType;
   bool get isBhajan => item.type == PrayerItemResolver.bhajanType;
 
-  // Only returns an actual stored title. Book Mode deliberately does not make
-  // up a title for an unheaded mantra.
+  // Keeps an unheaded mantra untitled in Book Mode.
   String get storedTitle {
     if (mantra != null) return mantra!.title.trim();
     if (bhajan != null) return bhajan!.title.trim();
@@ -73,8 +71,7 @@ class _ExpandedPrayerItem {
   final bool beginsGroup;
 }
 
-// Converts reusable group references into ordered individual items and loads
-// the content once at the start of a prayer session.
+// Expands groups in order and loads content before the prayer session starts.
 class PrayerItemResolver {
   PrayerItemResolver._();
 

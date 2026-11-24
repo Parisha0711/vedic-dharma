@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  // Card helper build
   Widget buildAboutCard({required String title, required String content}) {
     return Card(
       child: ListTile(title: Text(title), subtitle: Text(content)),

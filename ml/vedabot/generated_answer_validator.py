@@ -23,9 +23,7 @@ STOPWORDS = {
 }
 
 
-# Religious concepts that Qwen must NOT import from
-# generic training knowledge unless the actual evidence
-# contains them.
+# Checks generated religious concepts against the supplied evidence.
 RISKY_TERMS = {
     "avatar",
     "avatars",
@@ -239,9 +237,7 @@ class GeneratedAnswerValidator:
             answer
         )
 
-        # -------------------------------------------
         # 1. Block imported religious concepts.
-        # -------------------------------------------
 
         for term in RISKY_TERMS:
 
@@ -275,9 +271,7 @@ class GeneratedAnswerValidator:
                         f"unsupported_phrase:{phrase}",
                 }
 
-        # -------------------------------------------
         # 2. Verse/source references must exist.
-        # -------------------------------------------
 
         for reference in (
             self.REFERENCE_RE.findall(
@@ -295,14 +289,7 @@ class GeneratedAnswerValidator:
                         "unsupported_reference",
                 }
 
-        # -------------------------------------------
-        # 3. Numbers must exist numerically OR in
-        #    written form in the evidence.
-        #
-        #    This allows:
-        #       evidence: "one hundred"
-        #       answer:   "100"
-        # -------------------------------------------
+        # Matches numbers written as digits or words against the evidence.
 
         evidence_numbers = set(
             self.NUMBER_RE.findall(
@@ -336,10 +323,7 @@ class GeneratedAnswerValidator:
                     f"unsupported_number:{number}",
             }
 
-        # -------------------------------------------
-        # 4. Long direct quotes must originate from
-        #    retrieved evidence.
-        # -------------------------------------------
+        # Checks that long quotations occur in the retrieved evidence.
 
         for quote in (
             self.QUOTE_RE.findall(
@@ -360,9 +344,7 @@ class GeneratedAnswerValidator:
                         "unsupported_quote",
                 }
 
-        # -------------------------------------------
         # 4B. SOURCE IDENTITY GUARD
-        # -------------------------------------------
 
         sources = " ".join(
             str(
@@ -378,9 +360,7 @@ class GeneratedAnswerValidator:
             sources
         )
 
-        # Samaveda evidence must not be renamed
-        # Rigveda merely because a cross-reference
-        # such as "(Rg. ...)" appears in the text.
+        # Keeps the main scripture identity separate from cross-references in its text.
         if (
             "samaveda" in source_folded
             and "rigveda" not in source_folded
@@ -441,12 +421,7 @@ class GeneratedAnswerValidator:
                             "secondary_as_primary",
                     }
 
-        # -------------------------------------------
-        # 5. Require meaningful lexical connection.
-        #
-        #    We deliberately DO NOT treat every
-        #    capitalised word as an entity anymore.
-        # -------------------------------------------
+        # Requires meaningful word overlap instead of treating every capitalised word as an entity.
 
         if answer_tokens:
 

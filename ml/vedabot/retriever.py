@@ -163,6 +163,7 @@ class VedaRetriever:
             )
         )
 
+        # Corpus entries must stay aligned with the retrieval matrix rows.
         with (
             MODEL_DIR
             / "retriever_corpus.json"

@@ -5,7 +5,6 @@ import 'package:vedic_dharma/services/vedabot_chat_history_service.dart';
 import 'package:vedic_dharma/theme/app_colors.dart';
 import 'package:vedic_dharma/theme/app_text_styles.dart';
 
-// VEDABOT_LOCAL_HISTORY_V1
 class VedaBotScreen extends StatefulWidget {
   const VedaBotScreen({super.key});
 

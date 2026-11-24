@@ -273,9 +273,6 @@ class ConversationState:
     ):
         normalized = _fold(text)
 
-        # -------------------------------------------------
-        # STRONG REFERENTIAL FOLLOW-UPS
-        # -------------------------------------------------
 
         pronouns = [
             r"\bit\b",
@@ -302,22 +299,7 @@ class ConversationState:
         ):
             return True
 
-        # -------------------------------------------------
-        # BRAIN V2 TOPICAL QUESTION GUARD
-        # -------------------------------------------------
-        # "Why?" can be a follow-up.
-        #
-        # But:
-        #
-        #   Why is Hawan considered important?
-        #
-        # contains its own explicit topic and must
-        # NOT inherit the previous conversation.
-        #
-        # Strong referential pronouns were already
-        # handled above, so a longer why/how question
-        # here is treated as a new topic.
-        # -------------------------------------------------
+        # Treats longer why/how questions as new topics unless they refer back explicitly.
 
         words = normalized.split()
 
@@ -340,9 +322,6 @@ class ConversationState:
         ):
             return False
 
-        # -------------------------------------------------
-        # CONVERSATIONAL FOLLOW-UP PHRASES
-        # -------------------------------------------------
 
         phrases = [
             # English
@@ -417,16 +396,7 @@ class ConversationState:
         ):
             return True
 
-        # -------------------------------------------------
-        # SHORT EXPLICIT CONTEXT REQUESTS
-        # -------------------------------------------------
-        # Only clearly referential requests are treated
-        # as follow-ups. We deliberately do NOT use the
-        # fuzzy policy classifier here because questions
-        # such as "what is machine learning" can resemble
-        # "what is the meaning" and wrongly inherit the
-        # previous subject.
-        # -------------------------------------------------
+        # Uses explicit follow-up phrases so unrelated questions do not inherit the previous subject.
 
         short_context_requests = [
             "meaning",
@@ -470,7 +440,6 @@ class ConversationState:
         field of the current structured record.
         """
 
-        # BRAIN V2 EXPANSIVE TOPIC GUARD
         normalized = _fold(text)
         words = normalized.split()
 
@@ -533,9 +502,7 @@ class ConversationState:
             "how",
             "how so",
             "and how",
-            # "explain that" intentionally omitted:
-            # it is a memory explanation, not an
-            # expansive request.
+            # Keeps "explain that" as a memory explanation rather than an expansive request.
 
             # French
             "dis m en plus",

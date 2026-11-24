@@ -17,13 +17,12 @@ class MantraLibraryScreen extends StatefulWidget {
 }
 
 class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
-  // Stores whatever users types in the search box
   final TextEditingController searchController = TextEditingController();
 
   // Tracks whether user is browsing individual mantras or mantra groups.
   bool showingGroups = false;
 
-  // Converts one mantra card object into one visible card in the list
+  // Builds a mantra card with its playback button.
   Widget buildMantraCard(Mantra mantra) {
     return Card(
       elevation: 0,
@@ -41,7 +40,6 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              // Small icon box on the left
               Container(
                 width: 48,
                 height: 48,
@@ -56,7 +54,6 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
 
               const SizedBox(width: 14),
 
-              // Expanded gives text remaining horizontal space without pushing the play button off-screen
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +80,6 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
 
               const SizedBox(width: 12),
 
-              // Audio playback
               IconButton(
                 onPressed: () async {
                   final String? audioUrl = mantra.audioUrl;
@@ -124,8 +120,7 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
     );
   }
 
-  // Opens a bottom sheet showing all mantras inside one group.
-  // This lets users read grouped mantras without leaving the library screen first.
+  // Previews the group's mantras without leaving the library.
   Future<void> showMantraGroupSheet(MantraGroup group) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -247,12 +242,10 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Search box UI.
               TextField(
                 controller: searchController,
-                // runs everytime user types
                 onChanged: (String value) {
-                  // Rebuilds screen because something changed
+                  // Refreshes the filtered list when the search text changes.
                   setState(() {});
                 },
                 decoration: InputDecoration(
@@ -289,7 +282,6 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
 
               const SizedBox(height: 20),
 
-              // Gives Firebase list the remaining vertical space inside the column
               Expanded(
                 child: showingGroups
                     // Groups tab: loads mantra groups from Firestore.
