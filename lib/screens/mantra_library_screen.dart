@@ -1,14 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:vedic_dharma/models/audio_recording.dart';
 import 'package:vedic_dharma/models/mantra.dart';
 import 'package:vedic_dharma/services/mantra_service.dart';
 import 'package:vedic_dharma/screens/mantra_detail_screen.dart';
 import 'package:vedic_dharma/services/audio_player_service.dart';
 import 'package:vedic_dharma/models/mantra_group.dart';
 import 'package:vedic_dharma/services/mantra_group_service.dart';
+import 'package:vedic_dharma/services/audio_recording_service.dart';
+import 'package:vedic_dharma/services/offline_download_service.dart';
 
-// Displays Mantra Library screen
-// Users can browse all mantras stored in Firebase Firestore.
-// Stateful because this screen will later support search text, filters and selected categories
+// Displays mantras and groups from Firestore with search.
 class MantraLibraryScreen extends StatefulWidget {
   const MantraLibraryScreen({super.key});
 
@@ -17,6 +20,24 @@ class MantraLibraryScreen extends StatefulWidget {
 }
 
 class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
+  late final _audioPlayback = MantraLibraryAudioPlayback(
+    loadRecordings: (id) => AudioRecordingService.getRecordingsForContent(
+      contentType: 'mantra',
+      contentId: id,
+    ),
+    localPathFor: OfflineDownloadService.getLocalAudioPath,
+    localFileExists: (path) => File(path).exists(),
+    playLocal: (path, onRequested) => AudioPlayerService.playLocalFile(
+      path,
+      onPlaybackRequested: onRequested,
+    ),
+    playUrl: (url, onRequested) => AudioPlayerService.playFromUrl(
+      url,
+      onPlaybackRequested: onRequested,
+    ),
+    isCurrent: () => mounted && (ModalRoute.of(context)?.isCurrent ?? true),
+  );
+
   final TextEditingController searchController = TextEditingController();
 
   // Tracks whether user is browsing individual mantras or mantra groups.
@@ -81,21 +102,28 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
               const SizedBox(width: 12),
 
               IconButton(
+                icon: const Icon(Icons.play_arrow_rounded),
                 onPressed: () async {
-                  final String? audioUrl = mantra.audioUrl;
-
-                  if (audioUrl == null || audioUrl.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Audio is not available yet'),
-                      ),
-                    );
+                  final result = await _audioPlayback.play(
+                    mantra.id,
+                    legacyUrl: mantra.audioUrl,
+                  );
+                  if (!mounted ||
+                      result == MantraAudioResult.played ||
+                      result == MantraAudioResult.ignored) {
                     return;
                   }
 
-                  await AudioPlayerService.playFromUrl(audioUrl);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        result == MantraAudioResult.unavailable
+                            ? 'No audio recording available for this mantra'
+                            : 'Unable to play audio. Please try again.',
+                      ),
+                    ),
+                  );
                 },
-                icon: const Icon(Icons.play_arrow_rounded),
               ),
             ],
           ),
@@ -415,5 +443,129 @@ class _MantraLibraryScreenState extends State<MantraLibraryScreen> {
   void dispose() {
     searchController.dispose();
     super.dispose();
+  }
+}
+
+enum MantraAudioResult { played, unavailable, failed, ignored }
+
+// Keeps recording selection and fallbacks local to the Mantra Library.
+class MantraLibraryAudioPlayback {
+  MantraLibraryAudioPlayback({
+    required this.loadRecordings,
+    required this.localPathFor,
+    required this.localFileExists,
+    required this.playLocal,
+    required this.playUrl,
+    required this.isCurrent,
+  });
+
+  final Future<List<AudioRecording>> Function(String) loadRecordings;
+  final Future<String> Function(AudioRecording) localPathFor;
+  final Future<bool> Function(String) localFileExists;
+  final Future<void> Function(String, VoidCallback) playLocal;
+  final Future<void> Function(String, VoidCallback) playUrl;
+  final bool Function() isCurrent;
+
+  bool _loading = false;
+  int _request = 0;
+
+  bool _isHttpUrl(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
+  Future<MantraAudioResult> play(String mantraId, {String? legacyUrl}) async {
+    if (_loading || !isCurrent()) return MantraAudioResult.ignored;
+    _loading = true;
+    final request = ++_request;
+    var failed = false;
+
+    bool current() => request == _request && isCurrent();
+
+    Future<bool> attempt(
+      Future<void> Function(VoidCallback) playback,
+    ) async {
+      if (!current()) return false;
+      _loading = true;
+      try {
+        await playback(() {
+          // Allow track changes once loading finishes, not only when audio ends.
+          if (current()) _loading = false;
+        });
+        return true;
+      } catch (_) {
+        failed = true;
+        return false;
+      } finally {
+        if (current()) _loading = true;
+      }
+    }
+
+    try {
+      var recordings = <AudioRecording>[];
+      try {
+        recordings = await loadRecordings(mantraId);
+      } catch (_) {
+        failed = true;
+      }
+      if (!current()) return MantraAudioResult.ignored;
+
+      // Prefer the recording marked as primary.
+      final ordered = [
+        ...recordings.where((recording) => recording.isPrimary),
+        ...recordings.where((recording) => !recording.isPrimary),
+      ];
+      for (final recording in ordered) {
+        if (!current()) return MantraAudioResult.ignored;
+        String? localPath;
+        try {
+          final path = await localPathFor(recording);
+          if (!current()) return MantraAudioResult.ignored;
+          if (await localFileExists(path)) localPath = path;
+        } catch (_) {
+          failed = true;
+        }
+        if (!current()) return MantraAudioResult.ignored;
+
+        if (localPath != null &&
+            await attempt((ready) => playLocal(localPath!, ready))) {
+          return current()
+              ? MantraAudioResult.played
+              : MantraAudioResult.ignored;
+        }
+        if (!current()) return MantraAudioResult.ignored;
+
+        final url = recording.audioUrl.trim();
+        if (_isHttpUrl(url)) {
+          if (await attempt((ready) => playUrl(url, ready))) {
+            return current()
+                ? MantraAudioResult.played
+                : MantraAudioResult.ignored;
+          }
+        } else if (url.isNotEmpty) {
+          failed = true;
+        }
+      }
+      if (!current()) return MantraAudioResult.ignored;
+
+      // Fallback for older mantras using a direct URL.
+      final url = legacyUrl?.trim() ?? '';
+      if (_isHttpUrl(url)) {
+        if (await attempt((ready) => playUrl(url, ready))) {
+          return current()
+              ? MantraAudioResult.played
+              : MantraAudioResult.ignored;
+        }
+      } else if (url.isNotEmpty) {
+        failed = true;
+      }
+      if (!current()) return MantraAudioResult.ignored;
+      return failed ? MantraAudioResult.failed : MantraAudioResult.unavailable;
+    } finally {
+      // An older request must not unlock or retry over a newer selection.
+      if (request == _request) _loading = false;
+    }
   }
 }

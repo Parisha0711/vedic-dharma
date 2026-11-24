@@ -1,5 +1,7 @@
+
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:vedic_dharma/models/audio_recording.dart';
 import 'package:vedic_dharma/services/offline_download_service.dart';
@@ -9,47 +11,70 @@ class AudioPlayerService {
 
   static final AudioPlayer _player = AudioPlayer();
 
-  // Plays audio file from a network URL.
-  static Future<void> playFromUrl(String url) async {
-    await _player.setUrl(url);
-    await _player.play();
-  }
+  static Future<void> playFromUrl(
+    String url, {
+    VoidCallback? onPlaybackRequested,
+  }) async {
+    final source = url.trim();
 
-  // Plays an audio file saved on this device.
-  static Future<void> playLocalFile(String path) async {
-    await _player.setFilePath(path);
-    await _player.play();
-  }
-
-  // Plays an audio recording from the device if it exists locally.
-  // If it is not downloaded, it falls back to the Firebase Storage URL.
-  static Future<void> playRecording(AudioRecording recording) async {
-    final String localPath = await OfflineDownloadService.getLocalAudioPath(
-      recording,
-    );
-
-    final File localFile = File(localPath);
-
-    if (await localFile.exists()) {
-      await _player.setFilePath(localPath);
-    } else {
-      await _player.setUrl(recording.audioUrl);
+    if (source.isEmpty) {
+      throw Exception('No audio URL has been assigned to this content.');
     }
 
-    await _player.play();
+    if (!source.startsWith('https://') &&
+        !source.startsWith('http://')) {
+      throw Exception('Invalid audio URL format.');
+    }
+
+    try {
+      await _player.stop();
+      await _player.setUrl(source);
+      final playback = _player.play();
+      onPlaybackRequested?.call();
+      await playback;
+    } catch (_) {
+      throw Exception('Unable to play audio recording.');
+    }
   }
 
-  // Tells the UI whether audio is currently playing.
-  static Stream<bool> get isPlayingStream {
-    return _player.playingStream;
+  static Future<void> playLocalFile(
+    String path, {
+    VoidCallback? onPlaybackRequested,
+  }) async {
+    final file = File(path);
+
+    if (!await file.exists()) {
+      throw Exception('Local audio file does not exist.');
+    }
+
+    try {
+      await _player.stop();
+      await _player.setFilePath(path);
+      final playback = _player.play();
+      onPlaybackRequested?.call();
+      await playback;
+    } catch (_) {
+      throw Exception('Unable to play audio recording.');
+    }
   }
 
-  // Stops any audio currently playing.
+  static Future<void> playRecording(AudioRecording recording) async {
+    final localPath =
+    await OfflineDownloadService.getLocalAudioPath(recording);
+
+    if (await File(localPath).exists()) {
+      await playLocalFile(localPath);
+    } else {
+      await playFromUrl(recording.audioUrl);
+    }
+  }
+
+  static Stream<bool> get isPlayingStream => _player.playingStream;
+
   static Future<void> stop() async {
     await _player.stop();
   }
 
-  // Fires when the current audio file finishes playing.
   static Stream<void> get completedStream {
     return _player.processingStateStream
         .where((state) => state == ProcessingState.completed)
